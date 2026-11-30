@@ -4,6 +4,10 @@ class ApplicationCatalogController < ApplicationController
   include Hydra::Catalog
   include Hydra::Controller::ControllerBehavior
 
+  MAX_FACET_FIELDS = 4
+  MAX_FACET_VALUES = 8
+  MAX_SEARCH_PAGE  = 100
+
   # Ensure view lookups for subclasses (e.g. PressCatalogController,
   # MonographCatalogController) fall back to app/views/catalog/ for shared
   # Blacklight/Hyrax partials such as `_helio_results_sr_only_div`,
@@ -13,6 +17,7 @@ class ApplicationCatalogController < ApplicationController
     super + ['catalog']
   end
 
+  before_action :reject_excessive_search_params, only: %i[index facet]
   # This filter applies the hydra access controls
   before_action :enforce_show_permissions, only: :show
   before_action :search_ongoing
@@ -67,4 +72,28 @@ class ApplicationCatalogController < ApplicationController
       end
     end
   end
+
+  private
+
+    def reject_excessive_search_params
+      if params[:page].to_i > MAX_SEARCH_PAGE
+        Rails.logger.warn(
+          "Blocked deep pagination request: page=#{params[:page]}, path=#{request.path}, ip=#{request.remote_ip}"
+        )
+        render plain: 'Requested page exceeds maximum search depth.', status: :bad_request
+        return
+      end
+
+      return unless params[:f].is_a?(ActionController::Parameters) || params[:f].is_a?(Hash)
+
+      facet_fields_count = params[:f].keys.size
+      facet_values_count = params[:f].values.sum { |v| Array(v).size }
+
+      return unless facet_fields_count > MAX_FACET_FIELDS || facet_values_count > MAX_FACET_VALUES
+
+      Rails.logger.warn(
+        "Blocked excessive facet request: fields=#{facet_fields_count}, values=#{facet_values_count}, path=#{request.path}, ip=#{request.remote_ip}"
+      )
+      render plain: 'Too many facet filters applied.', status: :too_many_requests
+    end
 end

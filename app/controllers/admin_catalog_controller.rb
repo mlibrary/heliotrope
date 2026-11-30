@@ -18,6 +18,9 @@ class AdminCatalogController < ApplicationCatalogController
   include FullCatalogBehavior
   include PlatformAdminGate
 
+  # admins can see all facets, even if they exceed the public catalog's MAX_FACET_FIELDS/MAX_FACET_VALUES
+  skip_before_action :reject_excessive_search_params
+
   configure_blacklight do |config| # rubocop:disable Metrics/BlockLength
     # Add per-result admin tools (edit/show links + permission badge) for every
     # result, rendered via app/views/admin_catalog/_admin_tools.html.erb.
