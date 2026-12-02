@@ -1,8 +1,13 @@
         // Navigator - [Slider]
-        cozy.control.navigator({ region: 'bottom.navigator' }).addTo(reader);
+        var navigatorControl = cozy.control.navigator({ region: 'bottom.navigator' }).addTo(reader);
+        navigatorControl.getContainer().setAttribute('role', 'navigation');
+        navigatorControl.getContainer().setAttribute('aria-label', 'Navigation slider and current location information');
 
         // page list form with "Go" button
-        cozy.control.pageList({ region: 'bottom.navigator.right' }).addTo(reader);
+        var pageListControl = cozy.control.pageList({ region: 'bottom.navigator.right' }).addTo(reader);
+        var pageListForm = pageListControl.getContainer().querySelector('form.cozy-page-list-form');
+        pageListForm.setAttribute('role', 'navigation');
+        pageListForm.setAttribute('aria-label', 'Go to page number');
 
         // Rotate Clockwise button for PDFs (at some point we'll add better methods to detect what ebook format is in use)
         <% unless @parent_presenter.epub? %>
@@ -16,15 +21,24 @@
         <% end %>
 
         // [< >] pagination buttons
-        var action = cozy.control.pagePrevious({ region: 'bottom.navigator.right' }).addTo(reader);
-        action._control.setAttribute('id', 'previous');
-        action = cozy.control.pageNext({ region: 'bottom.navigator.right' }).addTo(reader);
-        action._control.setAttribute('id', 'next');
+        var previousControl = cozy.control.pagePrevious({ region: 'bottom.navigator.right' }).addTo(reader);
+        previousControl._control.setAttribute('id', 'previous');
+        var nextControl = cozy.control.pageNext({ region: 'bottom.navigator.right' }).addTo(reader);
+        nextControl._control.setAttribute('id', 'next');
+        var pageNavigation = document.createElement('div');
+        pageNavigation.className = 'cozy-control cozy-control-page-navigation';
+        pageNavigation.setAttribute('role', 'navigation');
+        pageNavigation.setAttribute('aria-label', 'Page forward and backward');
+        previousControl.getContainer().parentNode.insertBefore(pageNavigation, previousControl.getContainer());
+        pageNavigation.appendChild(previousControl.getContainer());
+        pageNavigation.appendChild(nextControl.getContainer());
 
         // Reader Preferences [Aa]
-        cozy.control.preferences({
+        var preferencesControl = cozy.control.preferences({
           region: 'bottom.navigator.right'
         }).addTo(reader);
+        preferencesControl.getContainer().setAttribute('role', 'region');
+        preferencesControl.getContainer().setAttribute('aria-label', 'Text settings');
 
         // Citations [Cite]
         // see: https://github.com/mlibrary/cozy-sun-bear/wiki/Metadata-and-Citations
@@ -35,10 +49,12 @@
           {format: 'APA', text: "<%= export_as_apa_citation(@parent_presenter).gsub('"', '\"').html_safe %>" },
           {format: 'Chicago', text: "<%= export_as_chicago_citation(@parent_presenter).gsub('"', '\"').html_safe %>" }
         ]
-        cozy.control.citation({
+        var citationControl = cozy.control.citation({
           template: '<button class="button--sm cozy-citation citation" data-toggle="open" aria-label="Cite" title="Cite">Cite</button>',
           region: 'bottom.navigator.right',
           citations: my_citations }).addTo(reader);
+        citationControl.getContainer().setAttribute('role', 'region');
+        citationControl.getContainer().setAttribute('aria-label', 'Citation tool');
         <% end %>
 
         <% unless @princesse_de_cleves %>
