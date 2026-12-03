@@ -23,16 +23,29 @@ module SocialShareWidgetPresenter
     social_share_widget_template_content.gsub(/\r\n?|\n/, '').html_safe # rubocop:disable Rails/OutputSafety
   end
 
-  def social_share_link(platform = nil)
+  def social_share_modal_template
+    <<~HTML
+      <div class="cozy-social-share-links">
+        #{social_share_link(:twitter, css_class: nil)}
+        #{social_share_link(:facebook, css_class: nil)}
+        #{social_share_link(:reddit, css_class: nil)}
+        #{social_share_link(:mendeley, css_class: nil)}
+      </div>
+    HTML
+  end
+
+  def social_share_link(platform = nil, css_class: 'dropdown-item')
+    class_attribute = css_class.present? ? %( class="#{css_class}") : ''
+
     case platform
     when :twitter
-      "<a class=\"dropdown-item\" href=\"http://twitter.com/intent/tweet?text=#{url_title}&url=#{citable_link}\" target=\"_blank\">Twitter</a>"
+      "<a#{class_attribute} href=\"http://twitter.com/intent/tweet?text=#{url_title}&url=#{citable_link}\" target=\"_blank\">Twitter</a>"
     when :facebook
-      "<a class=\"dropdown-item\" href=\"http://www.facebook.com/sharer.php?u=#{citable_link}&t=#{url_title}\" target=\"_blank\">Facebook</a>"
+      "<a#{class_attribute} href=\"http://www.facebook.com/sharer.php?u=#{citable_link}&t=#{url_title}\" target=\"_blank\">Facebook</a>"
     when :reddit
-      "<a class=\"dropdown-item\" href=\"http://www.reddit.com/submit?url=#{citable_link}\" target=\"_blank\">Reddit</a>"
+      "<a#{class_attribute} href=\"http://www.reddit.com/submit?url=#{citable_link}\" target=\"_blank\">Reddit</a>"
     when :mendeley
-      "<a class=\"dropdown-item\" href=\"http://www.mendeley.com/import/?url=#{citable_link}\" target=\"_blank\">Mendeley</a>"
+      "<a#{class_attribute} href=\"http://www.mendeley.com/import/?url=#{citable_link}\" target=\"_blank\">Mendeley</a>"
     end
   end
 end

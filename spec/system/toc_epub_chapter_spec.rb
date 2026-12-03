@@ -42,4 +42,372 @@ RSpec.describe "Cozy Sun Bear", type: :system, browser: true do
     # because of the iframe. This works though:
     expect(page.body.match?(/communal imprints on the universe more possible, as they offer two-player, networked, or online modes/)).to be true
   end
+
+  it 'adapts EPUB preferences below 400px' do
+    allow(Flipflop).to receive(:use_new_reader_style_wherever_possible?).and_return(true)
+
+    visit epub_path(id: file_set.id)
+    click_button 'Accept Cookies' if page.has_button?('Accept Cookies')
+    page.driver.browser.execute_cdp(
+      'Emulation.setDeviceMetricsOverride',
+      width: 400,
+      height: 640,
+      deviceScaleFactor: 1,
+      mobile: false
+    )
+    click_button 'Accept Cookies' if page.has_button?('Accept Cookies')
+    find('#reader .cozy-preferences').click
+
+    layout_at_400 = page.evaluate_script(<<~JS)
+      (function() {
+        var modal = document.querySelector('#reader .cozy-modal-preferences');
+        var form = modal.querySelector('form');
+        var slider = modal.querySelector(
+          '.cozy-fieldset-font_options .slider-control input[type="range"], ' +
+          '.cozy-fieldset-spacing_options .slider-control input[type="range"]'
+        );
+        return [
+          getComputedStyle(modal.querySelector('#text-preview')).display,
+          getComputedStyle(modal.querySelector('#text-preview')).overflowY,
+          getComputedStyle(form).overflowY,
+          getComputedStyle(slider).display,
+          window.innerWidth,
+          document.querySelector('#reader').getBoundingClientRect().width,
+          modal.getBoundingClientRect().width,
+          getComputedStyle(modal).minWidth
+        ];
+      })()
+    JS
+
+    expect(layout_at_400[0]).not_to eq('none')
+    expect(layout_at_400[1]).to eq('visible')
+    expect(layout_at_400[2]).to eq('auto')
+    expect(layout_at_400[3]).not_to eq('none')
+    expect(layout_at_400[4]).to eq(400)
+    expect(layout_at_400[6]).to be <= layout_at_400[5]
+    expect(layout_at_400[7]).to eq('0px')
+
+    page.driver.browser.execute_cdp(
+      'Emulation.setDeviceMetricsOverride',
+      width: 399,
+      height: 640,
+      deviceScaleFactor: 1,
+      mobile: false
+    )
+    layout_below_400 = page.evaluate_script(<<~JS)
+      (function() {
+        var modal = document.querySelector('#reader .cozy-modal-preferences');
+        var form = modal.querySelector('form');
+        var preview = modal.querySelector('#text-preview');
+        var fieldset = modal.querySelector('.cozy-fieldset-font_options');
+        var select = fieldset.querySelector('select');
+        var radio = modal.querySelector('#text-display-mode input[type="radio"]');
+        var slider = modal.querySelector(
+          '.cozy-fieldset-font_options .slider-control input[type="range"], ' +
+          '.cozy-fieldset-spacing_options .slider-control input[type="range"]'
+        );
+        var buttons = modal.querySelectorAll('.slider-button');
+        var previewTop = preview.getBoundingClientRect().top;
+        form.scrollTop = 80;
+        return [
+          getComputedStyle(preview).display,
+          getComputedStyle(preview).overflowY,
+          getComputedStyle(form).overflowY,
+          getComputedStyle(slider).display,
+          buttons.length > 0 && Array.from(buttons).every(function(button) { return getComputedStyle(button).display !== 'none'; }),
+          getComputedStyle(radio).margin,
+          select.getBoundingClientRect().right <= fieldset.getBoundingClientRect().right,
+          form.scrollTop,
+          preview.getBoundingClientRect().top < previewTop,
+          window.innerWidth,
+          window.matchMedia('(max-width: 399px)').matches,
+          document.querySelector('#reader').getBoundingClientRect().width,
+          modal.getBoundingClientRect().width,
+          getComputedStyle(modal).minWidth
+        ];
+      })()
+    JS
+
+    expect(layout_below_400[0]).not_to eq('none')
+    expect(layout_below_400[1]).to eq('visible')
+    expect(layout_below_400[2]).to eq('auto')
+    expect(layout_below_400[3]).to eq('none')
+    expect(layout_below_400[4]).to be(true)
+    expect(layout_below_400[5]).to eq('0px')
+    expect(layout_below_400[6]).to be(true)
+    expect(layout_below_400[7]).to be > 0
+    expect(layout_below_400[8]).to be(true)
+    expect(layout_below_400[9]).to eq(399)
+    expect(layout_below_400[10]).to be(true)
+    expect(layout_below_400[12]).to be <= layout_below_400[11]
+    expect(layout_below_400[13]).to eq('0px')
+  end
+
+  it 'keeps the contents panel tabs fully visible at narrow widths' do
+    allow(Flipflop).to receive(:use_new_reader_style_wherever_possible?).and_return(true)
+
+    visit epub_path(id: file_set.id)
+    click_button 'Accept Cookies' if page.has_button?('Accept Cookies')
+    page.driver.browser.execute_cdp(
+      'Emulation.setDeviceMetricsOverride',
+      width: 280,
+      height: 640,
+      deviceScaleFactor: 1,
+      mobile: false
+    )
+    click_button 'Accept Cookies' if page.has_button?('Accept Cookies')
+    find('[data-toolbar-pinned="contents"]').click
+    page.execute_script(
+      <<~JS
+        var toolbar = document.createElement('div');
+        toolbar.className = 'cozy-contents-toolbar narrow-test-toolbar';
+        toolbar.setAttribute('aria-hidden', 'false');
+        toolbar.innerHTML = '<button>Table of Contents</button><button>Page List</button>';
+        document.querySelector('.nm--panels').appendChild(toolbar);
+      JS
+    )
+
+    toolbar_layout = page.evaluate_script(<<~JS)
+      (function() {
+        var toolbar = document.querySelector('.nm--panels .narrow-test-toolbar');
+        var pageListButton = Array.from(toolbar.querySelectorAll('button')).find(function(button) {
+          return button.textContent.trim() === 'Page List';
+        });
+        return [
+          getComputedStyle(toolbar).maxHeight,
+          getComputedStyle(toolbar).overflow,
+          pageListButton.getBoundingClientRect().bottom <= toolbar.getBoundingClientRect().bottom
+        ];
+      })()
+    JS
+
+    expect(toolbar_layout[0]).to eq('none')
+    expect(toolbar_layout[1]).to eq('visible')
+    expect(toolbar_layout[2]).to be(true)
+  end
+
+  it 'stacks the EPUB bottom toolbar and shortens its page placeholder at 760px' do
+    allow(Flipflop).to receive(:use_new_reader_style_wherever_possible?).and_return(true)
+
+    visit epub_path(id: file_set.id)
+    page.execute_script("document.querySelector('.cozy-module-bottom').style.cssText = 'width: 760px; flex: 0 0 760px'")
+    expect(page.evaluate_script("getComputedStyle(document.querySelector('#reader .cozy-panel-navigator')).flexDirection")).to eq('column')
+    expect(page).to have_css('#cozy-page-list-pagenum[placeholder="pg #"]', visible: :all)
+
+    page.execute_script("document.querySelector('.cozy-module-bottom').style.cssText = 'width: 761px; flex: 0 0 761px'")
+    expect(page.evaluate_script("getComputedStyle(document.querySelector('#reader .cozy-panel-navigator')).flexDirection")).to eq('row')
+    expect(page).to have_css('#cozy-page-list-pagenum[placeholder="page number"]', visible: :all)
+  end
+
+  it 'keeps EPUB Cite last and centered at narrow widths' do
+    allow(Flipflop).to receive(:use_new_reader_style_wherever_possible?).and_return(true)
+
+    visit epub_path(id: file_set.id)
+    click_button 'Accept Cookies' if page.has_button?('Accept Cookies')
+    page.driver.browser.execute_cdp(
+      'Emulation.setDeviceMetricsOverride',
+      width: 320,
+      height: 844,
+      deviceScaleFactor: 1,
+      mobile: false
+    )
+    page.execute_script(<<~JS)
+      var row = document.querySelector('#reader .cozy-panel-navigator > .cozy-panel-right');
+      if (!row.querySelector('button.cozy-citation')) {
+        var control = document.createElement('div');
+        control.className = 'cozy-control';
+        control.innerHTML = '<button class="button--sm cozy-citation">Cite</button>';
+        row.appendChild(control);
+      }
+    JS
+
+    layout = page.evaluate_script(<<~JS)
+      (function() {
+        var preferences = document.querySelector('#reader button.cozy-preferences');
+        var citation = document.querySelector('#reader button.cozy-citation');
+        var citationRect = citation.getBoundingClientRect();
+        var range = document.createRange();
+        range.selectNodeContents(citation);
+        var textRect = range.getBoundingClientRect();
+        return [
+          preferences.compareDocumentPosition(citation) & Node.DOCUMENT_POSITION_FOLLOWING,
+          range.getClientRects().length,
+          Math.abs((textRect.left + textRect.width / 2) - (citationRect.left + citationRect.width / 2)),
+          getComputedStyle(citation).marginLeft
+        ];
+      })()
+    JS
+
+    expect(layout[0]).not_to eq(0)
+    expect(layout[1]).to eq(1)
+    expect(layout[2]).to be < 1
+    expect(layout[3]).to eq('0px')
+  end
+
+  it 'expands EPUB information and TTS dialogs to the reader width on mobile' do
+    allow(Flipflop).to receive(:use_new_reader_style_wherever_possible?).and_return(true)
+
+    visit epub_path(id: file_set.id)
+    click_button 'Accept Cookies' if page.has_button?('Accept Cookies')
+    page.driver.browser.execute_cdp(
+      'Emulation.setDeviceMetricsOverride',
+      width: 390,
+      height: 844,
+      deviceScaleFactor: 1,
+      mobile: false
+    )
+
+    expect(page).to have_css('.nm--reader .cozy-modal:has(.cozy-bib-info-value)', visible: :all)
+    find('#action-info').click
+    expect(page).to have_css('.nm--reader .cozy-modal[aria-hidden="false"]:has(.cozy-bib-info-value)')
+    info_widths = page.evaluate_script(<<~JS)
+      (function() {
+        var modal = document.querySelector('.nm--reader .cozy-modal[aria-hidden="false"]');
+        return [
+          document.querySelector('#reader').getBoundingClientRect().width,
+          modal.querySelector('.modal__container').getBoundingClientRect().width
+        ];
+      })()
+    JS
+    expect((info_widths[0] - info_widths[1]).abs).to be < 1
+
+    find('.nm--reader .cozy-modal[aria-hidden="false"] .modal__close').click
+    find('#action-tts-help').click
+    expect(page).to have_css('.nm--reader .cozy-modal[aria-hidden="false"]:has(#text-to-speech-help-info)')
+    tts_widths = page.evaluate_script(<<~JS)
+      [
+        document.querySelector('#reader').getBoundingClientRect().width,
+        document.querySelector('.nm--reader .cozy-modal[aria-hidden="false"] .modal__container').getBoundingClientRect().width
+      ]
+    JS
+    expect((tts_widths[0] - tts_widths[1]).abs).to be < 1
+  end
+
+  it 'keeps EPUB primary tools visible and closes the More menu after a selection' do
+    allow(Flipflop).to receive(:use_new_reader_style_wherever_possible?).and_return(true)
+
+    visit epub_path(id: file_set.id)
+    click_button 'Accept Cookies' if page.has_button?('Accept Cookies')
+    page.driver.browser.execute_cdp(
+      'Emulation.setDeviceMetricsOverride',
+      width: 390,
+      height: 320,
+      deviceScaleFactor: 1,
+      mobile: false
+    )
+
+    expect(page).to have_css('#action-more', visible: true)
+    expect(page).to have_css('.nm--toolbar [data-toolbar-pinned="contents"]', visible: :all)
+    expect(page).to have_css('.nm--toolbar [data-toolbar-pinned="search"]', visible: :all)
+    find('#action-more').click
+    expect(page).to have_css('#reader-toolbar-more-menu', visible: true)
+    expect(page.evaluate_script("getComputedStyle(document.querySelector('#reader-toolbar-more-menu')).display")).to eq('grid')
+
+    find('#reader-toolbar-more-menu .cozy-control > button', match: :first).click
+    expect(page).not_to have_css('#reader-toolbar-more-menu', visible: true)
+  end
+
+  it 'opens EPUB social sharing links in a full-width modal on mobile' do
+    allow(Flipflop).to receive(:use_new_reader_style_wherever_possible?).and_return(true)
+
+    visit epub_path(id: file_set.id)
+    click_button 'Accept Cookies' if page.has_button?('Accept Cookies')
+    page.driver.browser.execute_cdp(
+      'Emulation.setDeviceMetricsOverride',
+      width: 390,
+      height: 844,
+      deviceScaleFactor: 1,
+      mobile: false
+    )
+
+    find('.nm--toolbar .cozy-social-share').click
+    expect(page).to have_css('#reader .cozy-modal-social-share', visible: true)
+    expect(page).to have_css('.cozy-social-share-links a', count: 4)
+    link_default_prevented = page.evaluate_script(<<~JS)
+      (function() {
+        var link = document.querySelector('.cozy-social-share-links a');
+        var defaultPrevented;
+        link.addEventListener('click', function(event) {
+          defaultPrevented = event.defaultPrevented;
+          event.preventDefault();
+        }, { once: true });
+        link.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true }));
+        return defaultPrevented;
+      })()
+    JS
+    expect(link_default_prevented).to be(false)
+    modal_widths = page.evaluate_script(<<~JS)
+      [
+        document.querySelector('#reader').getBoundingClientRect().width,
+        document.querySelector('#reader .cozy-modal-social-share').getBoundingClientRect().width
+      ]
+    JS
+    expect((modal_widths[0] - modal_widths[1]).abs).to be < 1
+  end
+
+  it 'keeps EPUB social sharing links compact on wider screens' do
+    allow(Flipflop).to receive(:use_new_reader_style_wherever_possible?).and_return(true)
+
+    visit epub_path(id: file_set.id)
+    click_button 'Accept Cookies' if page.has_button?('Accept Cookies')
+    page.driver.browser.manage.window.resize_to(1440, 900)
+
+    find('.nm--toolbar .cozy-social-share').click
+    modal_width = page.evaluate_script("document.querySelector('#reader .cozy-modal-social-share').getBoundingClientRect().width")
+
+    expect(modal_width).to be <= 400
+  end
+
+  it 'keeps EPUB mobile search results available in the compact navigator' do
+    allow(Flipflop).to receive(:use_new_reader_style_wherever_possible?).and_return(true)
+
+    visit epub_path(id: file_set.id)
+    click_button 'Accept Cookies' if page.has_button?('Accept Cookies')
+    page.driver.browser.execute_cdp(
+      'Emulation.setDeviceMetricsOverride',
+      width: 390,
+      height: 844,
+      deviceScaleFactor: 1,
+      mobile: false
+    )
+    expect(page.evaluate_script("getComputedStyle(document.querySelector('#reader')).gridColumnStart")).to eq('3')
+    expect(page.evaluate_script("document.querySelector('#reader').getBoundingClientRect().width")).to be > 0
+    status_font_sizes = page.evaluate_script("Array.from(document.querySelectorAll('.cozy-navigator-range__status')).map(function(status) { return getComputedStyle(status).fontSize })")
+    expect(status_font_sizes).not_to be_empty
+    expect(status_font_sizes).to all(eq('12px'))
+
+    find('[data-toolbar-pinned="search"]').click
+    fill_in 'Search in this text', with: 'communal'
+    find('.cozy-search button[type="submit"]').click
+    expect(page).to have_css('a.search-result', text: /communal/i)
+    expect(page).not_to have_css('.cozy-modal-search a.search-result > i', text: /•/)
+
+    result_count = all('.cozy-modal-search a.search-result').length
+    find('.cozy-modal-search a.search-result', match: :first).click
+    expect(page).to have_css('.search-results-navigator:not([hidden])')
+    expect(page).to have_css('.search-results-navigator [role="status"]', text: "Result 1 of #{result_count}")
+    expect(page).to have_css('.search-results-actions .search-results-open', text: 'Open all Search results')
+    expect(page).not_to have_css('.cozy-modal-search', visible: true)
+    expect(page.evaluate_script("getComputedStyle(document.querySelector('#reader .cozy-panel-navigator')).display")).to eq('none')
+
+    if result_count > 1
+      expect(page).to have_css('.search-results-stepper .search-results-separator', count: 2)
+      find('.search-results-previous').click
+      expect(page).to have_css('.search-results-navigator [role="status"]', text: "Result #{result_count} of #{result_count}")
+      find('.search-results-next').click
+      expect(page).to have_css('.search-results-navigator [role="status"]', text: "Result 1 of #{result_count}")
+    else
+      expect(page).not_to have_css('.search-results-previous')
+      expect(page).not_to have_css('.search-results-next')
+    end
+
+    find('.search-results-open').click
+    expect(page).to have_field('Search in this text', with: 'communal')
+    expect(page).to have_css('.cozy-modal-search a[aria-current="true"]')
+    find('[data-toolbar-pinned="search"]').click
+    expect(page).to have_css('.search-results-navigator:not([hidden])')
+    find('.search-results-close').click
+    expect(page).not_to have_css('.search-results-navigator:not([hidden])')
+    expect(page).to have_css('[data-toolbar-pinned="search"]:focus')
+  end
 end

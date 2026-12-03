@@ -1,0 +1,211 @@
+    (function installToolbarMoreMenu() {
+      var readerShell = document.querySelector('#epub.too');
+      var toolbar = readerShell && readerShell.querySelector('.nm--toolbar');
+      var moreButton = document.getElementById('action-more');
+
+      if (!readerShell || !toolbar || !moreButton) {
+        return;
+      }
+
+      moreButton.hidden = true;
+      var menu = document.createElement('div');
+      menu.id = 'reader-toolbar-more-menu';
+      menu.className = 'nm--toolbar-more-menu';
+      menu.setAttribute('role', 'group');
+      menu.setAttribute('aria-label', 'More reader tools');
+      menu.hidden = true;
+      readerShell.appendChild(menu);
+
+      var originalOrder = [];
+
+      function remember(control) {
+        if (control !== moreButton && originalOrder.indexOf(control) === -1) {
+          originalOrder.push(control);
+        }
+      }
+
+      function isPinned(control) {
+        return control.id === 'action-close' ||
+          (control.matches && control.matches('[data-toolbar-pinned]')) ||
+          (control.querySelector && (control.querySelector('#action-close, [data-toolbar-pinned]')));
+      }
+
+      function captureControls() {
+        Array.prototype.forEach.call(toolbar.children, remember);
+        Array.prototype.forEach.call(menu.children, remember);
+      }
+
+      function restoreControls() {
+        toolbar.appendChild(moreButton);
+        originalOrder.forEach(function(control, index) {
+          var current = toolbar.children[index];
+          if (current !== control) {
+            toolbar.insertBefore(control, current || moreButton);
+          }
+        });
+      }
+
+      function availableRows() {
+        var style = window.getComputedStyle(toolbar);
+        var rowHeight = parseFloat(style.gridAutoRows) || 48;
+        var rowGap = parseFloat(style.rowGap) || 0;
+        var padding = (parseFloat(style.paddingTop) || 0) + (parseFloat(style.paddingBottom) || 0);
+        var height = toolbar.clientHeight || readerShell.clientHeight || window.innerHeight;
+        return Math.max(0, Math.floor((height - padding + rowGap) / (rowHeight + rowGap)));
+      }
+
+      function closeMenu(returnFocus) {
+        menu.hidden = true;
+        moreButton.setAttribute('aria-expanded', 'false');
+        if (returnFocus) {
+          moreButton.focus();
+        }
+      }
+
+      function positionMenu() {
+        var shellRect = readerShell.getBoundingClientRect();
+        var buttonRect = moreButton.getBoundingClientRect();
+        var menuRect = menu.getBoundingClientRect();
+        var left = buttonRect.right - shellRect.left + 8;
+        var top = buttonRect.top - shellRect.top;
+        var maxLeft = shellRect.width - menuRect.width - 8;
+        var maxTop = shellRect.height - menuRect.height - 8;
+
+        menu.style.left = Math.max(8, Math.min(left, maxLeft)) + 'px';
+        menu.style.top = Math.max(8, Math.min(top, maxTop)) + 'px';
+      }
+
+      function updateToolbar() {
+        captureControls();
+        restoreControls();
+
+        var rows = availableRows();
+        var overflow = [];
+        if (originalOrder.length > rows) {
+          var pinned = originalOrder.filter(isPinned);
+          var optional = originalOrder.filter(function(control) {
+            return !isPinned(control);
+          });
+          var optionalSlots = Math.max(0, rows - pinned.length - 1);
+          overflow = optional.slice(optionalSlots);
+        }
+
+        overflow.forEach(function(control) {
+          menu.appendChild(control);
+        });
+
+        moreButton.hidden = overflow.length === 0;
+        if (moreButton.hidden) {
+          closeMenu(false);
+        } else if (moreButton.getAttribute('aria-expanded') === 'true') {
+          positionMenu();
+        }
+      }
+
+      moreButton.addEventListener('click', function() {
+        var open = moreButton.getAttribute('aria-expanded') === 'true';
+        if (open) {
+          closeMenu(false);
+          return;
+        }
+
+        menu.hidden = false;
+        moreButton.setAttribute('aria-expanded', 'true');
+        positionMenu();
+        var firstControl = menu.querySelector('button:not([disabled]), a[href]');
+        if (firstControl) {
+          firstControl.focus();
+        }
+      });
+
+      menu.addEventListener('click', function(event) {
+        var target = event.target.nodeType === 1 ? event.target : event.target.parentElement;
+        if (target && target.closest('button, a[href]')) {
+          closeMenu(false);
+        }
+      }, true);
+
+      function closeOnOutside(event) {
+        if (moreButton.getAttribute('aria-expanded') === 'true' &&
+            !menu.contains(event.target) &&
+            !moreButton.contains(event.target)) {
+          closeMenu(false);
+        }
+      }
+
+      document.addEventListener('pointerdown', closeOnOutside, true);
+      document.addEventListener('click', closeOnOutside, true);
+
+      function closeFromReaderSurface() {
+        if (moreButton.getAttribute('aria-expanded') === 'true') {
+          closeMenu(false);
+        }
+      }
+
+      var observedFrames = new WeakSet();
+      var observedFrameDocuments = new WeakSet();
+
+      function observeFrameDocument(frame) {
+        var frameDocument = frame.contentDocument;
+        if (!frameDocument || observedFrameDocuments.has(frameDocument)) {
+          return;
+        }
+
+        observedFrameDocuments.add(frameDocument);
+        frameDocument.addEventListener('pointerdown', closeFromReaderSurface, true);
+        frameDocument.addEventListener('click', closeFromReaderSurface, true);
+      }
+
+      function observeFrame(frame) {
+        if (observedFrames.has(frame)) {
+          return;
+        }
+
+        observedFrames.add(frame);
+        frame.addEventListener('load', function() {
+          observeFrameDocument(frame);
+        });
+        observeFrameDocument(frame);
+      }
+
+      function observeReaderFrames(node) {
+        if (node.nodeType !== 1) {
+          return;
+        }
+
+        if (node.matches('iframe')) {
+          observeFrame(node);
+        }
+        Array.prototype.forEach.call(node.querySelectorAll('iframe'), observeFrame);
+      }
+
+      var readingArea = readerShell.querySelector('#reader');
+      if (readingArea) {
+        observeReaderFrames(readingArea);
+        new MutationObserver(function(mutations) {
+          mutations.forEach(function(mutation) {
+            Array.prototype.forEach.call(mutation.addedNodes, observeReaderFrames);
+          });
+        }).observe(readingArea, { childList: true, subtree: true });
+      }
+
+      document.addEventListener('keydown', function(event) {
+        if (event.key === 'Escape' && moreButton.getAttribute('aria-expanded') === 'true') {
+          closeMenu(true);
+        }
+      });
+
+      window.addEventListener('resize', updateToolbar);
+
+      new MutationObserver(function(mutations) {
+        var addedControl = mutations.some(function(mutation) {
+          return Array.prototype.some.call(mutation.addedNodes, function(node) {
+            return node.nodeType === 1 && node !== moreButton && originalOrder.indexOf(node) === -1;
+          });
+        });
+        if (addedControl) {
+          updateToolbar();
+        }
+      }).observe(toolbar, { childList: true });
+      updateToolbar();
+    })();

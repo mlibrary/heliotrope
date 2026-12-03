@@ -1,0 +1,156 @@
+/* The reader's bottom toolbar uses its own width so an open side panel can
+   trigger the stacked layout without relying on a viewport breakpoint. */
+.too .nm--reader .cozy-module-bottom {
+  container-name: cozy-module-bottom;
+  container-type: inline-size;
+}
+
+.too .nm--reader #pageRotateCw,
+.too .nm--reader .cozy-page-list-form button {
+  align-items: center;
+  justify-content: center;
+}
+
+.too .nm--reader #pageRotateCw > i {
+  align-items: center;
+  justify-content: center;
+}
+
+.too .nm--reader .cozy-panel-navigator > .cozy-panel-right > .cozy-control-page-navigation {
+  align-items: center;
+  display: flex;
+}
+
+.too .nm--reader .cozy-panel-navigator > .cozy-panel-right > .cozy-control-page-navigation > .cozy-control-previous,
+.too .nm--reader .cozy-panel-navigator > .cozy-panel-right > .cozy-control-page-navigation > .cozy-control-next {
+  align-items: center;
+  display: flex;
+}
+
+.too .nm--reader .cozy-panel-navigator > .cozy-panel-right > .cozy-control-page-navigation > .cozy-control-previous > a,
+.too .nm--reader .cozy-panel-navigator > .cozy-panel-right > .cozy-control-page-navigation > .cozy-control-next > a {
+  align-items: center;
+  display: flex;
+  justify-content: center;
+}
+
+.too .nm--reader .cozy-panel-navigator > .cozy-panel-right > .cozy-control-page-navigation > .cozy-control-previous > a > i,
+.too .nm--reader .cozy-panel-navigator > .cozy-panel-right > .cozy-control-page-navigation > .cozy-control-next > a > i {
+  align-items: center;
+  display: flex;
+  justify-content: center;
+}
+
+@container cozy-module-bottom (max-width: 760px) {
+  .too .nm--reader .cozy-panel-navigator {
+    align-items: stretch;
+    display: flex;
+    flex-direction: column;
+    margin: 0;
+    width: 100%;
+  }
+
+  .too .nm--reader .cozy-panel-navigator > .cozy-control-navigator {
+    flex: 0 0 auto;
+    width: 100%;
+  }
+
+  .too .nm--reader .cozy-panel-navigator .cozy-navigator-range {
+    box-sizing: border-box;
+    padding: .5rem .75rem;
+    width: 100%;
+  }
+
+  .too .nm--reader .cozy-panel-navigator .cozy-navigator-range__background {
+    margin-right: 0;
+  }
+
+  .too .nm--reader .cozy-panel-navigator > .cozy-panel-right {
+    align-items: center;
+    box-sizing: border-box;
+    display: flex;
+    flex: 0 0 auto;
+    flex-wrap: wrap;
+    gap: .375rem;
+    justify-content: flex-start;
+    min-width: 0;
+    padding: 0 .125rem;
+    width: 100%;
+  }
+
+  .too .nm--reader .cozy-panel-navigator > .cozy-panel-right > .cozy-control {
+    align-items: center;
+    flex: 1 1 2.25rem;
+    justify-content: center;
+    margin: 0;
+    min-width: 2.25rem;
+    padding: 0;
+  }
+
+  .too .nm--reader .cozy-panel-navigator > .cozy-panel-right > .cozy-control:has(form.cozy-page-list-form) {
+    flex: 0 0 6rem;
+    min-width: 6rem;
+  }
+
+  .too .nm--reader .cozy-panel-navigator > .cozy-panel-right > .cozy-control-page-navigation {
+    flex: 0 0 4.5rem;
+    min-width: 4.5rem;
+  }
+
+  .too .nm--reader .cozy-panel-navigator > .cozy-panel-right > .cozy-control:has(form.cozy-page-list-form)[aria-hidden='true'] {
+    display: flex !important;
+    visibility: hidden;
+  }
+
+  .too .nm--reader .cozy-panel-navigator > .cozy-panel-right > .cozy-control > button,
+  .too .nm--reader .cozy-panel-navigator > .cozy-panel-right > .cozy-control > a {
+    align-items: center;
+    box-sizing: border-box;
+    justify-content: center;
+    min-height: 44px;
+    min-width: 0;
+    width: 100%;
+  }
+
+  .too .nm--reader .cozy-panel-navigator .cozy-control form.cozy-page-list-form {
+    box-sizing: border-box;
+    display: flex;
+    margin: 0;
+    min-width: 0;
+    width: 100%;
+  }
+
+  .too .nm--reader .cozy-panel-navigator .cozy-control form.cozy-page-list-form input[type='text'] {
+    box-sizing: border-box;
+    flex: 1 1 0;
+    min-height: 44px;
+    min-width: 0;
+    width: auto;
+  }
+
+  .too .nm--reader .cozy-panel-navigator .cozy-control form.cozy-page-list-form button {
+    flex: 0 0 auto;
+    min-height: 44px;
+    min-width: 3.5rem;
+    padding-left: .35em;
+    padding-right: .35em;
+  }
+
+  .too .nm--reader .cozy-panel-navigator > .cozy-panel-right > .cozy-control > button,
+  .too .nm--reader .cozy-panel-navigator > .cozy-panel-right > .cozy-control > a {
+    padding-left: .25rem;
+    padding-right: .25rem;
+  }
+
+  .too .nm--reader .cozy-panel-navigator #pageRotateCw {
+    margin: 0;
+  }
+
+  .too .nm--reader .cozy-panel-navigator button.cozy-citation {
+    white-space: nowrap;
+  }
+
+  .too #reader .cozy-panel-navigator > .cozy-panel-right > .cozy-control > button.button--sm.cozy-citation {
+    margin-left: 0;
+  }
+}

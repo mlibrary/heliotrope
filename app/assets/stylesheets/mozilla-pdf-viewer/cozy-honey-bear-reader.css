@@ -133,9 +133,8 @@ html, body {
   overflow: auto;
 }
 
-/* Contents/Search modals live in .nm--panels, whose width (25vw when open, set in
-   heliotrope.scss via .too.panels-open and cozy.scss) drives the layout. Do not set
-   widths on the modal container here. */
+/* Contents/Search modals fill the shared .nm--panels track set by heliotrope.scss.
+   Do not set independent widths on the modal container here. */
 
 /* The Preferences modal (region: right) is appended inside .nm--reader, off-screen
    via translateX. When it opens, cozy focuses an element inside it; the browser then
@@ -257,6 +256,19 @@ html[dir="rtl"] .treeItem > .treeItems {
   padding: 0.65em 1.75em 0.75em 1.75em;
   font-size: 1.15rem;
   line-height: normal;
+}
+
+@media screen and (max-width: 953px) {
+  #toolbarSidebar .splitToolbarButton {
+    align-items: stretch;
+    flex-direction: column;
+  }
+
+  #toolbarSidebar .toolbarButton {
+    box-sizing: border-box;
+    width: 100%;
+    max-width: 100%;
+  }
 }
 
 #viewAttachments {

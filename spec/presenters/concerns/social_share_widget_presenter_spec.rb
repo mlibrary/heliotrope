@@ -32,6 +32,16 @@ RSpec.describe SocialShareWidgetPresenter do
     end
   end
 
+  describe "#social_share_modal_template" do
+    it "renders each social link inside the modal content" do
+      expect(presenter.social_share_modal_template).to include('<div class="cozy-social-share-links">')
+      %i[twitter facebook reddit mendeley].each do |platform|
+        expect(presenter.social_share_modal_template).to include(presenter.social_share_link(platform, css_class: nil))
+      end
+      expect(presenter.social_share_modal_template).not_to include('dropdown-item')
+    end
+  end
+
   describe "#social_share_link" do
     it "provides the correct link for each platform" do
       expect(presenter.social_share_link(:twitter)).to eq("<a class=\"dropdown-item\" href=\"http://twitter.com/intent/tweet?text=%23hashtag+Test+monograph+with+MD+Italics+and+HTML+Italics&url=https://hdl.handle.net/2027/fulcrum.999999999\" target=\"_blank\">Twitter</a>")
