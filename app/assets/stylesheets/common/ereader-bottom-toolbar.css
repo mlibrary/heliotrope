@@ -1,0 +1,346 @@
+/* The reader's bottom toolbar uses its own width so an open side panel can
+   trigger the stacked layout without relying on a viewport breakpoint. */
+.too .nm--reader .cozy-module-bottom {
+  container-name: cozy-module-bottom;
+  container-type: inline-size;
+}
+
+.too .nm--reader #pageRotateCw,
+.too .nm--reader .cozy-page-list-form button {
+  align-items: center;
+  justify-content: center;
+}
+
+.too .nm--reader #pageRotateCw {
+  background: transparent;
+  border: 0;
+  box-shadow: none;
+  color: #212b36;
+  font-size: inherit;
+}
+
+.too .nm--reader #pageRotateCw > i {
+  align-items: center;
+  justify-content: center;
+  font-size: 1.625rem !important;
+}
+
+.too .nm--reader .cozy-pagination-controls > .cozy-control-page-navigation {
+  align-items: center;
+  display: flex;
+}
+
+.too .nm--reader .cozy-pagination-controls > .cozy-control-page-navigation > .cozy-control-previous,
+.too .nm--reader .cozy-pagination-controls > .cozy-control-page-navigation > .cozy-control-next {
+  align-items: center;
+  display: flex;
+}
+
+.too .nm--reader .cozy-pagination-controls > .cozy-control-page-navigation > .cozy-control-previous > a,
+.too .nm--reader .cozy-pagination-controls > .cozy-control-page-navigation > .cozy-control-next > a {
+  align-items: center;
+  display: flex;
+  justify-content: center;
+  text-decoration: none;
+}
+
+.too .nm--reader .cozy-pagination-controls > .cozy-control-page-navigation > .cozy-control-previous > a:hover,
+.too .nm--reader .cozy-pagination-controls > .cozy-control-page-navigation > .cozy-control-previous > a:focus,
+.too .nm--reader .cozy-pagination-controls > .cozy-control-page-navigation > .cozy-control-previous > a:active,
+.too .nm--reader .cozy-pagination-controls > .cozy-control-page-navigation > .cozy-control-next > a:hover,
+.too .nm--reader .cozy-pagination-controls > .cozy-control-page-navigation > .cozy-control-next > a:focus,
+.too .nm--reader .cozy-pagination-controls > .cozy-control-page-navigation > .cozy-control-next > a:active {
+  text-decoration: none;
+}
+
+.too .nm--reader .cozy-pagination-controls > .cozy-control-page-navigation > .cozy-control-previous > a > i,
+.too .nm--reader .cozy-pagination-controls > .cozy-control-page-navigation > .cozy-control-next > a > i {
+  align-items: center;
+  display: flex;
+  justify-content: center;
+}
+
+.too .nm--reader .cozy-panel-navigator > .cozy-panel-right {
+  align-items: center;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  justify-content: flex-start;
+  min-width: 0;
+}
+
+.too .nm--reader .cozy-panel-navigator > .cozy-control-navigator {
+  opacity: 1;
+}
+
+.too .nm--reader .cozy-panel-navigator > .cozy-control-navigator[aria-busy='true'] {
+  opacity: .55;
+}
+
+.too .nm--reader .cozy-control-navigator .cozy-navigator-loading[hidden],
+.too .nm--reader .cozy-control-navigator .cozy-navigator-location-status[hidden] {
+  display: none !important;
+}
+
+.too .nm--reader .cozy-pagination-controls,
+.too .nm--reader .cozy-preferences-controls {
+  align-items: center;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  min-width: 0;
+}
+
+.too .nm--reader .cozy-pagination-controls {
+  flex: 0 0 auto;
+  max-width: 100%;
+}
+
+.too .nm--reader .cozy-preferences-controls {
+  flex: 0 0 auto;
+  max-width: 100%;
+}
+
+.too .nm--reader .cozy-pagination-controls > .cozy-control,
+.too .nm--reader .cozy-preferences-controls > .cozy-control {
+  align-items: center;
+  flex: 0 0 48px;
+  justify-content: center;
+  margin: 0;
+  min-width: 48px;
+  padding: 0;
+  width: 48px;
+}
+
+.too .nm--reader .cozy-pagination-controls > .cozy-control:has(form.cozy-page-list-form) {
+  flex-basis: 144px;
+  min-width: 144px;
+  width: 144px;
+}
+
+.too .nm--reader .cozy-preferences-controls > .cozy-control:has(button.cozy-citation) {
+  flex-basis: 72px;
+  min-width: 72px;
+  width: 72px;
+}
+
+.too .nm--reader .cozy-pagination-controls > .cozy-control-page-navigation {
+  flex: 0 0 auto;
+  gap: 8px;
+  width: auto;
+}
+
+.too .nm--reader .cozy-pagination-controls > .cozy-control-page-navigation > .cozy-control-previous,
+.too .nm--reader .cozy-pagination-controls > .cozy-control-page-navigation > .cozy-control-next {
+  flex: 0 0 48px;
+  margin: 0;
+  min-width: 48px;
+  padding: 0;
+  width: 48px;
+}
+
+.too .nm--reader .cozy-pagination-controls > .cozy-control > button,
+.too .nm--reader .cozy-pagination-controls > .cozy-control > a,
+.too .nm--reader .cozy-preferences-controls > .cozy-control > button,
+.too .nm--reader .cozy-preferences-controls > .cozy-control > a,
+.too .nm--reader .cozy-pagination-controls > .cozy-control-page-navigation > .cozy-control-previous > a,
+.too .nm--reader .cozy-pagination-controls > .cozy-control-page-navigation > .cozy-control-next > a {
+  align-items: center;
+  box-sizing: border-box;
+  display: flex;
+  flex: 0 0 48px;
+  height: 48px;
+  justify-content: center;
+  min-height: 48px;
+  min-width: 48px;
+  padding: 0;
+  width: 48px;
+}
+
+.too .nm--reader .cozy-preferences-controls > .cozy-control:has(button.cozy-citation) > button {
+  flex-basis: 72px;
+  min-width: 72px;
+  width: 72px;
+}
+
+.too .nm--reader #pageRotateCw {
+  margin: 0;
+}
+
+@container cozy-module-bottom (min-width: 761px) {
+  .too .nm--reader .cozy-panel-navigator {
+    align-items: center;
+    display: flex;
+    gap: 12px;
+  }
+
+  .too .nm--reader .cozy-panel-navigator > .cozy-control-navigator {
+    flex: 0 1 64%;
+    min-width: 0;
+    width: auto;
+  }
+
+  .too .nm--reader .cozy-panel-navigator .cozy-navigator-range {
+    margin: 0;
+    width: 100%;
+  }
+
+  .too .nm--reader .cozy-panel-navigator > .cozy-panel-right {
+    flex: 1 1 36%;
+  }
+}
+
+@container cozy-module-bottom (min-width: 761px) and (max-width: 840px) {
+  .too .nm--reader .cozy-panel-navigator > .cozy-control-navigator {
+    flex-basis: 54%;
+  }
+
+  .too .nm--reader .cozy-panel-navigator > .cozy-panel-right {
+    flex-basis: 46%;
+  }
+}
+
+@container cozy-module-bottom (min-width: 841px) and (max-width: 900px) {
+  .too .nm--reader .cozy-panel-navigator > .cozy-control-navigator {
+    flex-basis: 58%;
+  }
+
+  .too .nm--reader .cozy-panel-navigator > .cozy-panel-right {
+    flex-basis: 42%;
+  }
+}
+
+@container cozy-module-bottom (max-width: 760px) {
+  .too .nm--reader .cozy-panel-navigator {
+    align-items: stretch;
+    display: flex;
+    flex-direction: column;
+    margin: 0;
+    width: 100%;
+  }
+
+  .too .nm--reader .cozy-panel-navigator > .cozy-control-navigator {
+    flex: 0 0 auto;
+    width: 100%;
+  }
+
+  .too .nm--reader .cozy-panel-navigator .cozy-navigator-range {
+    box-sizing: border-box;
+    padding: .5rem .75rem;
+    width: 100%;
+  }
+
+  .too .nm--reader .cozy-panel-navigator .cozy-navigator-range__background {
+    margin-right: 0;
+  }
+
+  .too .nm--reader .cozy-panel-navigator > .cozy-panel-right {
+    align-items: center;
+    box-sizing: border-box;
+    display: flex;
+    flex: 0 0 auto;
+    flex-wrap: wrap;
+    gap: 6px;
+    justify-content: center;
+    min-width: 0;
+    padding: 0 .125rem;
+    width: 100%;
+  }
+
+  .too .nm--reader .cozy-pagination-controls,
+  .too .nm--reader .cozy-preferences-controls {
+    flex: 0 0 auto;
+    gap: 6px;
+    justify-content: center;
+    max-width: 100%;
+  }
+
+  .too .nm--reader .cozy-pagination-controls > .cozy-control,
+  .too .nm--reader .cozy-preferences-controls > .cozy-control {
+    align-items: center;
+    flex: 0 0 48px;
+    justify-content: center;
+    margin: 0;
+    min-width: 48px;
+    padding: 0;
+    width: 48px;
+  }
+
+  .too .nm--reader .cozy-pagination-controls > .cozy-control:has(form.cozy-page-list-form) {
+    flex: 0 0 96px;
+    min-width: 96px;
+    width: 96px;
+  }
+
+  .too .nm--reader .cozy-preferences-controls > .cozy-control:has(button.cozy-citation) {
+    flex: 0 0 72px;
+    min-width: 72px;
+    width: 72px;
+  }
+
+  .too .nm--reader .cozy-pagination-controls > .cozy-control-page-navigation {
+    flex: 0 0 104px;
+    min-width: 104px;
+    width: 104px;
+  }
+
+  .too .nm--reader .cozy-pagination-controls > .cozy-control:has(form.cozy-page-list-form)[aria-hidden='true'] {
+    display: flex !important;
+    visibility: hidden;
+  }
+
+  .too .nm--reader .cozy-pagination-controls > .cozy-control > button,
+  .too .nm--reader .cozy-pagination-controls > .cozy-control > a,
+  .too .nm--reader .cozy-preferences-controls > .cozy-control > button,
+  .too .nm--reader .cozy-preferences-controls > .cozy-control > a {
+    align-items: center;
+    box-sizing: border-box;
+    justify-content: center;
+    height: 48px;
+    min-height: 48px;
+    min-width: 0;
+    width: 100%;
+  }
+
+  .too .nm--reader .cozy-panel-navigator .cozy-control form.cozy-page-list-form {
+    box-sizing: border-box;
+    display: flex;
+    margin: 0;
+    min-width: 0;
+    width: 100%;
+  }
+
+  .too .nm--reader .cozy-panel-navigator .cozy-control form.cozy-page-list-form input[type='text'] {
+    box-sizing: border-box;
+    flex: 1 1 0;
+    min-height: 44px;
+    min-width: 0;
+    width: auto;
+  }
+
+  .too .nm--reader .cozy-panel-navigator .cozy-control form.cozy-page-list-form button {
+    flex: 0 0 auto;
+    min-height: 44px;
+    min-width: 3.5rem;
+    padding-left: .35em;
+    padding-right: .35em;
+  }
+
+  .too .nm--reader .cozy-panel-navigator #pageRotateCw {
+    margin: 0;
+  }
+
+  .too .nm--reader .cozy-panel-navigator button.cozy-citation {
+    white-space: nowrap;
+  }
+
+  .too #reader .cozy-preferences-controls > .cozy-control > button.button--sm.cozy-citation {
+    margin-left: 0;
+  }
+}
+
+@media screen and (max-width: 50em) {
+  .too .nm--reader #pageRotateCw > i {
+    font-size: 1.8em !important;
+  }
+}

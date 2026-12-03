@@ -8,10 +8,26 @@
         var pageListForm = pageListControl.getContainer().querySelector('form.cozy-page-list-form');
         pageListForm.setAttribute('role', 'navigation');
         pageListForm.setAttribute('aria-label', 'Go to page number');
+        var pageNumberInput = reader._container.querySelector('#cozy-page-list-pagenum');
+        var bottomToolbar = reader._container.querySelector('.cozy-module-bottom');
+        if (pageNumberInput && bottomToolbar) {
+          var fullPagePlaceholder = pageNumberInput.placeholder;
+          var updatePagePlaceholder = function() {
+            pageNumberInput.placeholder = bottomToolbar.clientWidth <= 760 ? 'pg #' : fullPagePlaceholder;
+          };
+          updatePagePlaceholder();
+          if (typeof ResizeObserver !== 'undefined') {
+            reader.pageNumberPlaceholderObserver = new ResizeObserver(updatePagePlaceholder);
+            reader.pageNumberPlaceholderObserver.observe(bottomToolbar);
+          } else {
+            window.addEventListener('resize', updatePagePlaceholder);
+          }
+        }
 
         // Rotate Clockwise button for PDFs (at some point we'll add better methods to detect what ebook format is in use)
+        var rotateControl;
         <% unless @parent_presenter.epub? %>
-        cozy.control.widget.button({
+        rotateControl = cozy.control.widget.button({
           region: 'bottom.navigator.right',
           template: '<button class="button--sm" data-toggle="button" data-slot="label" aria-label="Rotate Clockwise" id="pageRotateCw" title="Rotate Clockwise"><i class="icon-reload oi" data-glyph="reload" aria-hidden="true"></i></button>',
           onClick: function() {
@@ -42,6 +58,7 @@
 
         // Citations [Cite]
         // see: https://github.com/mlibrary/cozy-sun-bear/wiki/Metadata-and-Citations
+        var citationControl;
         <% if @parent_presenter.citations_ready? %>
 
         var my_citations = [
@@ -49,7 +66,7 @@
           {format: 'APA', text: "<%= export_as_apa_citation(@parent_presenter).gsub('"', '\"').html_safe %>" },
           {format: 'Chicago', text: "<%= export_as_chicago_citation(@parent_presenter).gsub('"', '\"').html_safe %>" }
         ]
-        var citationControl = cozy.control.citation({
+        citationControl = cozy.control.citation({
           template: '<button class="button--sm cozy-citation citation" data-toggle="open" aria-label="Cite" title="Cite">Cite</button>',
           region: 'bottom.navigator.right',
           citations: my_citations }).addTo(reader);
@@ -57,11 +74,45 @@
         citationControl.getContainer().setAttribute('aria-label', 'Citation tool');
         <% end %>
 
+        var rightControls = pageListControl.getContainer().parentNode;
+        var paginationControls = document.createElement('div');
+        paginationControls.className = 'cozy-pagination-controls';
+        var preferencesControls = document.createElement('div');
+        preferencesControls.className = 'cozy-preferences-controls';
+
+        rightControls.insertBefore(paginationControls, pageListControl.getContainer());
+        paginationControls.appendChild(pageListControl.getContainer());
+        if (rotateControl) {
+          paginationControls.appendChild(rotateControl.getContainer());
+        }
+        paginationControls.appendChild(pageNavigation);
+
+        rightControls.insertBefore(preferencesControls, preferencesControl.getContainer());
+        preferencesControls.appendChild(preferencesControl.getContainer());
+        if (citationControl) {
+          preferencesControls.appendChild(citationControl.getContainer());
+        }
+
         <% unless @princesse_de_cleves %>
-        // Social Sharing [Share]
+        var socialShareModal = reader.modal({
+          region: 'left',
+          title: 'Share on social media',
+          className: 'cozy-modal-social-share',
+          template: <%= raw(json_escape(@parent_presenter.social_share_modal_template.to_json)) %>,
+          fraction: 0.4
+        });
+        socialShareModal.modal.querySelectorAll('.cozy-social-share-links a').forEach(function(link) {
+          link.addEventListener('click', function(event) {
+            event.stopPropagation();
+          });
+        });
+
         moveControlToToolbar(cozy.control.widget.button({
           region: 'bottom.navigator.right',
-          template: '<%= @parent_presenter.social_share_widget_template %>'
+          template: '<button type="button" data-toggle="button" class="button--sm cozy-social-share" aria-label="Share on social media" title="Share on social media"><i class="icon-share-boxed oi" data-glyph="share-boxed" aria-hidden="true"></i></button>',
+          onClick: function() {
+            socialShareModal.activate();
+          }
         }).addTo(reader));
 
         // Download widget

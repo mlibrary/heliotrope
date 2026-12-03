@@ -71,13 +71,14 @@
         </a>
       </div>
 
-      <button id="action-contents" data-toggle="open" class="button--sm" aria-label="Contents">
+      <button id="action-contents" data-toolbar-pinned="contents" data-toggle="open" class="button--sm" aria-label="Contents">
           <i class="icon-align-left oi" data-glyph="align-left" title="Table of Contents" aria-hidden="true"></i>
       </button>
 
-      <button id="action-search" class="button--sm" data-toggle="open" aria-label="Search">
+      <button id="action-search" data-toolbar-pinned="search" class="button--sm" data-toggle="open" aria-label="Search">
           <i class="icon-magnifying-glass oi" data-glyph="magnifying-glass" title="Search" aria-hidden="true"></i>
       </button>
+      <button id="action-more" class="button--sm" type="button" aria-label="More reader tools" aria-controls="reader-toolbar-more-menu" aria-expanded="false" hidden>More</button>
 
     <% if @princesse_de_cleves %>
       <button id="action-notes" class="button--sm panel-closed" data-toggle="open" aria-label="Notes">
@@ -340,14 +341,14 @@
               panels.setAttribute('data-modal-activated', open ? 'true' : 'false');
               if (readerContainer) {
                 readerContainer.classList.toggle('panels-open', open);
-                // epub.js only re-measures on a window resize. Cozy modals dispatch one
-                // from Modal._setPanelState; do the same here, otherwise the book keeps
-                // its old width after the panel opens or closes. Repeat after the next
-                // frame so we measure the settled grid layout.
-                window.dispatchEvent(new Event('resize'));
-                requestAnimationFrame(function() {
+                if (window.matchMedia('(min-width: 954px)').matches) {
+                  // epub.js re-measures on resize only when the docked panel changes the
+                  // reading width. Mobile sheets overlay the reader and must not reflow it.
                   window.dispatchEvent(new Event('resize'));
-                });
+                  requestAnimationFrame(function() {
+                    window.dispatchEvent(new Event('resize'));
+                  });
+                }
               }
             }
             if (changed && this.annotationTool) {
@@ -491,8 +492,10 @@
         };
 
         <%= render partial: "e_pubs/cozy_controls_top", formats: [:js], presenter: @presenter, parent_presenter: @parent_presenter %>
+        <%= render partial: "e_pubs/cozy_reader_panels", formats: [:js] %>
 
         <%= render partial: "e_pubs/cozy_controls_bottom", formats: [:js], presenter: @presenter, parent_presenter: @parent_presenter %>
+        <%= render partial: "e_pubs/cozy_toolbar_more", formats: [:js] %>
 
         <% if !@princesse_de_cleves && @parent_presenter.use_hypothesis? %>
           function addAnnotationTool() {
@@ -669,7 +672,90 @@
         }).addTo(reader));
 
         // Initiate EPUB Reader
+        var responsiveFlow = window.matchMedia('(max-width: 953px)');
+        var flowLayout;
+        var preferredFlow;
+        var forceScrollFlow = false;
+        var readerStarted = false;
+        var originalReopen = reader.reopen;
+
+        function savedReaderOptions() {
+          return JSON.parse(localStorage.getItem('cozy.options') || '{}');
+        }
+
+        function savedFlowForLayout(options) {
+          var layoutOptions = options[flowLayout];
+          return layoutOptions && Object.prototype.hasOwnProperty.call(layoutOptions, 'flow') ?
+            layoutOptions.flow : preferredFlow;
+        }
+
+        reader.reopen = function(options, target) {
+          if (forceScrollFlow) {
+            var forcedOptions = Object.assign({}, options || {}, { flow: 'scrolled-doc' });
+            this._cozyOptions[flowLayout] = this._cozyOptions[flowLayout] || {};
+            this._cozyOptions[flowLayout].flow = 'scrolled-doc';
+            return originalReopen.call(this, forcedOptions, target);
+          }
+          return originalReopen.call(this, options, target);
+        };
+
+        var originalSaveOptions = reader.saveOptions;
+        reader.saveOptions = function(options) {
+          if (options && Object.prototype.hasOwnProperty.call(options, 'flow')) {
+            preferredFlow = options.flow;
+          }
+          return originalSaveOptions.call(this, options);
+        };
+
+        function updateResponsiveFlow() {
+          if (!readerStarted || !flowLayout || responsiveFlow.matches === forceScrollFlow) {
+            return;
+          }
+
+          var target = reader.currentLocation();
+          var options = savedReaderOptions();
+          if (responsiveFlow.matches) {
+            var layoutOptions = options[flowLayout];
+            preferredFlow = layoutOptions && Object.prototype.hasOwnProperty.call(layoutOptions, 'flow') ?
+              layoutOptions.flow : reader.options.flow;
+            options[flowLayout] = options[flowLayout] || {};
+            options[flowLayout].flow = 'scrolled-doc';
+            reader._cozyOptions = options;
+            forceScrollFlow = true;
+            originalReopen.call(reader, { flow: 'scrolled-doc' }, target);
+          } else {
+            reader._cozyOptions = options;
+            forceScrollFlow = false;
+            originalReopen.call(reader, { flow: savedFlowForLayout(options) }, target);
+          }
+        }
+
+        reader.on('updateContents', function() {
+          if (!responsiveFlow.matches || forceScrollFlow) {
+            return;
+          }
+
+          flowLayout = reader.metadata.layout || 'reflowable';
+          var options = savedReaderOptions();
+          var layoutOptions = options[flowLayout];
+          preferredFlow = layoutOptions && Object.prototype.hasOwnProperty.call(layoutOptions, 'flow') ?
+            layoutOptions.flow : reader.options.flow;
+          options[flowLayout] = options[flowLayout] || {};
+          options[flowLayout].flow = 'scrolled-doc';
+          reader._cozyOptions = options;
+          forceScrollFlow = true;
+        });
+
+        if (typeof responsiveFlow.addEventListener === 'function') {
+          responsiveFlow.addEventListener('change', updateResponsiveFlow);
+        } else {
+          responsiveFlow.addListener(updateResponsiveFlow);
+        }
+
         reader.start(function () {
+          flowLayout = reader.metadata.layout || 'reflowable';
+          readerStarted = true;
+          updateResponsiveFlow();
           console.log('-- started');
         <% if @princesse_de_cleves %>
           tools_panel();

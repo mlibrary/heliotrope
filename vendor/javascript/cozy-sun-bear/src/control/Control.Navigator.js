@@ -34,6 +34,14 @@ export var Navigator = Control.extend({
     this._spanCurrentLocation = container.querySelector(".currentLocation");
     this._spanTotalLocations = container.querySelector(".totalLocations");
     this._spanCurrentPageLabel = container.querySelector('.currentPageLabel');
+    this._loadingStatus = container.querySelector('.cozy-navigator-loading');
+    this._locationStatus = container.querySelector('.cozy-navigator-location-status');
+
+    this._control.disabled = true;
+    this._control.setAttribute('aria-valuetext', 'Loading locations...');
+    container.setAttribute('aria-busy', 'true');
+    this._loadingStatus.hidden = false;
+    this._locationStatus.hidden = true;
 
     this._bindEvents();
   },
@@ -55,7 +63,10 @@ export var Navigator = Control.extend({
         </div>
       </form>
       </div>
-      <div class="cozy-navigator-range__status"><span class="currentPercentage">0%</span><span> • </span><span>Location <span class="currentLocation">0</span> of <span class="totalLocations">?</span><span class="currentPageLabel"></span></span></div>`;
+      <div class="cozy-navigator-range__status">
+        <span class="cozy-navigator-loading" role="status" aria-live="polite">Loading locations...</span>
+        <span class="cozy-navigator-location-status" hidden><span class="currentPercentage">0%</span><span> • </span><span>Location <span class="currentLocation">0</span> of <span class="totalLocations">?</span><span class="currentPageLabel"></span></span></span>
+      </div>`;
 
     var body = new DOMParser().parseFromString(template, "text/html").body;
     while ( body.children.length ) {
@@ -199,6 +210,10 @@ export var Navigator = Control.extend({
     this._update(current);
 
     this._spanTotalLocations.innerHTML = this._total;
+    this._loadingStatus.hidden = true;
+    this._locationStatus.hidden = false;
+    this._control.disabled = false;
+    this._container.setAttribute('aria-busy', 'false');
 
     if ( this._reader.locations.cfiFromLocation ) {
       this._watching = 'relocated';

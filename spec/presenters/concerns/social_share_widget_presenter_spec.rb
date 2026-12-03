@@ -13,8 +13,8 @@ RSpec.describe SocialShareWidgetPresenter do
   let(:expected_widget_template_content) {
     <<~END
       <div class="dropdown">
-        <button class="button--sm dropdown-toggle" type="button" id="shareMenuButton" data-toggle="dropdown" aria-label="Promote on social media and share this book" aria-haspopup="true" aria-expanded="false">
-          <i id="share" class="icon-share-boxed oi" data-glyph="share-boxed" title="Promote on social media and share this book" aria-hidden="true"></i>
+        <button class="button--sm dropdown-toggle" type="button" id="shareMenuButton" data-toggle="dropdown" aria-label="Share on social media" aria-haspopup="true" aria-expanded="false">
+          <i id="share" class="icon-share-boxed oi" data-glyph="share-boxed" title="Share on social media" aria-hidden="true"></i>
         </button>
         <div class="dropdown-menu" aria-labelledby="shareMenuButton">
           #{presenter.social_share_link(:twitter)}
@@ -29,6 +29,16 @@ RSpec.describe SocialShareWidgetPresenter do
   describe "#social_share_widget_template" do
     it "has the correct HTML for the EPUB reader" do
       expect(presenter.social_share_widget_template).to eq(expected_widget_template_content.gsub(/\r\n?|\n/, ''))
+    end
+  end
+
+  describe "#social_share_modal_template" do
+    it "renders each social link inside the modal content" do
+      expect(presenter.social_share_modal_template).to include('<div class="cozy-social-share-links">')
+      %i[twitter facebook reddit mendeley].each do |platform|
+        expect(presenter.social_share_modal_template).to include(presenter.social_share_link(platform, css_class: nil))
+      end
+      expect(presenter.social_share_modal_template).not_to include('dropdown-item')
     end
   end
 

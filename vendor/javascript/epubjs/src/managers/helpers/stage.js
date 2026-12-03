@@ -65,7 +65,7 @@ class Stage {
 		}
 
 		if (overflow) {
-			if (overflow === "scroll" && axis === "vertical") {
+			if ((overflow === "scroll" || overflow === "auto") && axis === "vertical") {
 				container.style["overflow-y"] = overflow;
 				container.style["overflow-x"] = "hidden";
 			} else if (overflow === "scroll" && axis === "horizontal") {
@@ -353,7 +353,7 @@ class Stage {
 
 	overflow(overflow) {
 		if (this.container) {
-			if (overflow === "scroll" && this.settings.axis === "vertical") {
+			if ((overflow === "scroll" || overflow === "auto") && this.settings.axis === "vertical") {
 				this.container.style["overflow-y"] = overflow;
 				this.container.style["overflow-x"] = "hidden";
 			} else if (overflow === "scroll" && this.settings.axis === "horizontal") {
