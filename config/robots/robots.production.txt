@@ -1,0 +1,7 @@
+User-agent: *
+Crawl-delay: 10
+Disallow: /epubs/
+Disallow: /*?f[*
+Disallow: /*?f%5B*
+
+Sitemap: https://www.fulcrum.org/sitemap.xml
