@@ -18,6 +18,16 @@ describe 'Press Catalog' do
       let!(:invisible) { create(:private_monograph, title: ['The Invisible Book'], press: umich.subdomain) }
       let!(:colors) { create(:public_monograph, title: ['Red and Blue are Colors'], press: psu.subdomain) }
 
+      it 'eagerly loads the first four covers and lazy-loads later covers in both views' do
+        3.times { |n| create(:public_monograph, title: ["Extra Book #{n}"], press: umich.subdomain) }
+
+        %w[gallery list].each do |view|
+          visit press_catalog_path(umich.subdomain, view: view)
+          expect(page).to have_css('#documents .document .thumbnail img[loading="eager"]', count: 4)
+          expect(page).to have_css('#documents .document .thumbnail img[loading="lazy"]', count: 1)
+        end
+      end
+
       it 'visits the catalog page for a press' do
         # The catalog for a certain press
         visit "/#{umich.subdomain}"

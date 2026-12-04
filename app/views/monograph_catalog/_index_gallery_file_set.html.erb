@@ -1,4 +1,5 @@
 <% fs_presenter = Hyrax::FileSetPresenter.new(document, nil, nil) %>
+<% loading = thumbnail_loading(document_counter) %>
 <div class="document col-xs-6 col-md-3">
   <div class="thumbnail">
     <%# disable Turbolinks at it causes "Scroll Position Lock" in moving from the Monograph catalog to the FileSet page %>
@@ -7,9 +8,9 @@
         if fs_presenter.use_riiif_for_icon?
           riiif_icon = "/image-service/#{fs_presenter.id + fs_presenter&.browser_cache_breaker}/full/200,/0/default.png"
           alt_text = fs_presenter.alt_text.first || ''
-          '<img src="' + riiif_icon  + '" alt="' + alt_text + '">'.html_safe
+          image_tag(riiif_icon, alt: alt_text, loading: loading)
         elsif fs_presenter.use_svgicon?
-          image_tag(fs_presenter.svgicon_type, class: 'svgicon', alt: fs_presenter.svgicon_alt, sizes: "(max-width: 100%)", width: "200px", height: "auto")
+          image_tag(fs_presenter.svgicon_type, class: 'svgicon', alt: fs_presenter.svgicon_alt, sizes: "(max-width: 100%)", width: "200px", height: "auto", loading: loading)
         else
           # Render the thumbnail, if available, for a document and link it to the document record.
           # def render_thumbnail_tag document, image_options = {}, url_options = {}
@@ -19,7 +20,7 @@
           #   url_options (Hash) — to pass to #link_to_document
           #   Returns:
           #     (String)
-          render_thumbnail_tag(document, { alt: fs_presenter.alt_text.first || '' }, { suppress_link: true })
+          render_thumbnail_tag(document, { alt: fs_presenter.alt_text.first || '', loading: loading }, { suppress_link: true })
         end
       %>
       <div class="caption">

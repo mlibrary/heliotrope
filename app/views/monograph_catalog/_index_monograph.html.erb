@@ -264,7 +264,7 @@
       <div class="monograph-cover">
         <!-- Image trigger modal -->
         <button type="button" class="btn btn-link" aria-label="Select to enlarge cover" data-toggle="modal" data-target="#modalImage">
-          <%= @monograph_presenter.thumbnail_tag(286, class: "img-fluid", alt: "Cover image for #{@monograph_presenter.title}") %>
+          <%= @monograph_presenter.cover_thumbnail_tag(286, class: "img-fluid", alt: "Cover image for #{@monograph_presenter.title}") %>
         </button>
 
         <!-- Modal image -->
