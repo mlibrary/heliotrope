@@ -6,7 +6,7 @@
 <div class="book">
   <%= link_to(search_state.url_for_document(document), document_link_params(document, counter: counter)) do %>
     <div class="thumbnail">
-      <%= presenter.thumbnail_tag(145, class: "img-fluid", alt: "") %>
+      <%= presenter.thumbnail_tag(145, class: "img-fluid", alt: "", loading: thumbnail_loading(document_counter)) %>
     </div>
     <div class="caption">
       <% if presenter.access_level(@actor_product_ids, @allow_read_product_ids).show? %>
