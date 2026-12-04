@@ -45,6 +45,18 @@ describe 'Monograph Catalog Search' do
         stub_out_redis
       end
 
+  it 'eagerly loads the first four resource thumbnails and lazy-loads later ones in both views' do
+    3.times { monograph.ordered_members << create(:file_set) }
+    monograph.save!
+    monograph.ordered_members.to_a.each(&:save!)
+
+    %w[list gallery].each do |view|
+      visit monograph_catalog_path(id: monograph.id, view: view)
+      expect(page).to have_css('#documents .document img[loading="eager"]', count: 4)
+      expect(page).to have_css('#documents .document img[loading="lazy"]', count: 1)
+    end
+  end
+
   it 'has the correct search field form' do
     visit monograph_catalog_path(monograph.id)
     expect(page).to have_selector("form[action='/concern/monographs/#{monograph.id}?locale=en']")

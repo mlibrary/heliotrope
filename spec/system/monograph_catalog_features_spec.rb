@@ -20,7 +20,46 @@ RSpec.describe "Monograph Catalog TOC", type: :system, browser: true do
     false
   end
 
+  it 'loads an offscreen resource thumbnail when it is scrolled into view' do
+    resources = Array.new(15) { create(:public_file_set) }
+    resources.each { |resource| monograph.ordered_members << resource }
+    monograph.save!
+    resources.each(&:save!)
+
+    documents = ActiveFedora::SolrService.query("{!terms f=id}#{resources.map(&:id).join(',')}", rows: resources.size)
+    documents.each_with_index do |document, index|
+      document['thumbnail_path_ss'] = "/image-service/#{cover.id}/full/200,/0/default.png?thumbnail=#{index}"
+      document['mime_type_ssi'] = 'image/jpeg'
+    end
+    ActiveFedora::SolrService.add(documents)
+    ActiveFedora::SolrService.commit
+
+    original_size = page.driver.browser.manage.window.size
+    page.driver.browser.manage.window.resize_to(800, 700)
+    visit monograph_catalog_path(monograph, view: 'list')
+    thumbnail = all('#documents .document img[loading="lazy"]', minimum: 1).last
+    src = thumbnail[:src]
+    expect(page.evaluate_script("performance.getEntriesByName(arguments[0]).length", src)).to eq 0
+
+    page.execute_script('arguments[0].scrollIntoView()', thumbnail)
+    expect(page).to have_css('#documents img[loading="lazy"]') do |image|
+      image[:src] == src && image.evaluate_script('this.complete && this.naturalWidth > 0')
+    end
+    expect(page.evaluate_script("performance.getEntriesByName(arguments[0]).length", src)).to eq 1
+  ensure
+    page.driver.browser.manage.window.resize_to(original_size.width, original_size.height) if original_size
+  end
+
   context 'Using the full-screen cover image Bootstrap modal' do
+    it 'loads a JPEG cover thumbnail while retaining the full-size PNG for the modal' do
+      allow_any_instance_of(Hyrax::FileSetPresenter).to receive(:mime_type).and_return('image/jpeg')
+
+      visit monograph_catalog_path(monograph)
+      expect(page).to have_css('.monograph-cover button img[src$="/default.jpg"]')
+      expect(page.evaluate_script("document.querySelector('.monograph-cover button img').naturalWidth")).to be > 0
+      expect(page).to have_css('#modalImage img[data-cover-src$="/default.png"]', visible: false)
+    end
+
     it 'works as expected' do
       visit monograph_catalog_path(monograph)
       expect(page).to have_css("body.#{press.subdomain}")
