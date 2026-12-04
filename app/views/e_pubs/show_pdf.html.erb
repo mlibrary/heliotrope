@@ -51,7 +51,6 @@
   <%= render partial: "e_pubs/survey_oa" %>
 
   <div class="skip"></div>
-  <div id="pdfLoadingProgressBar" role="status" aria-live="polite" aria-atomic="true" class="sr-only"></div>
 
   <% if @parent_presenter.use_hypothesis? %>
     <%#
@@ -107,7 +106,10 @@
         </div>
       <% end %>
     </div>
-    <div class="nm--reader" id="reader"><div id="mainContainer"></div></div>
+    <div class="nm--reader" id="reader" role="region" aria-label="PDF reader">
+      <div id="pdfLoadingProgressBar" role="status" aria-live="polite" aria-atomic="true" class="sr-only"></div>
+      <div id="mainContainer"></div>
+    </div>
   </div>
 
   <script type="module">

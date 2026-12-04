@@ -122,8 +122,7 @@ RSpec.describe "PDF Ebook Reader", type: :system, browser: true do
     it 'has the aria live region for loading progress on the parent page' do
       visit epub_path(id: file_set.id)
 
-      # #pdfLoadingProgressBar is the parent-side screen-reader announcer
-      expect(page).to have_css('#pdfLoadingProgressBar')
+      expect(page).to have_css('#pdfLoadingProgressBar[role="status"][aria-live="polite"]')
     end
   end
 
@@ -131,6 +130,35 @@ RSpec.describe "PDF Ebook Reader", type: :system, browser: true do
     before { allow(Flipflop).to receive(:use_new_reader_style_wherever_possible?).and_return(true) }
 
     it_behaves_like 'public OA monograph with pdf_ebook'
+
+    it 'places the bottom navigation and settings controls in labeled landmarks' do
+      visit epub_path(id: file_set.id)
+
+      expect(page).to have_css(
+        '.cozy-control-navigator[role="navigation"][aria-label="Navigation slider and current location information"]'
+      )
+      expect(page).to have_css(
+        'form.cozy-page-list-form[role="navigation"][aria-label="Go to page number"]'
+      )
+      expect(page).to have_css(
+        'div[role="navigation"][aria-label="Page forward and backward"] > .cozy-control-previous'
+      )
+      expect(page).to have_css(
+        'div[role="navigation"][aria-label="Page forward and backward"] > .cozy-control-next'
+      )
+      expect(page).to have_css(
+        '.cozy-control[role="region"][aria-label="Text settings"] .cozy-preferences'
+      )
+      expect(page).to have_css(
+        '#reader[role="region"][aria-label="PDF reader"] #pdfLoadingProgressBar[role="status"][aria-live="polite"]'
+      )
+
+      if page.has_css?('.cozy-citation')
+        expect(page).to have_css(
+          '.cozy-control[role="region"][aria-label="Citation tool"] .cozy-citation'
+        )
+      end
+    end
   end
 
   context 'with the old reader layout' do
