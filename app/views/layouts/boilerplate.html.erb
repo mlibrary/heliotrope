@@ -24,6 +24,8 @@
     <%= stylesheet_pack_tag 'application' %>
 
     <!-- Javascript -->
+    <%# Leaflet must load before Hyrax's AMD loader in application.js. %>
+    <%= yield :viewer_javascript %>
     <%= javascript_include_tag 'application' %>
     <%= javascript_pack_tag 'application', 'data-turbolinks-track': 'reload' %>
 

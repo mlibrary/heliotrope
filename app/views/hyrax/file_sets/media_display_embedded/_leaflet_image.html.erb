@@ -1,3 +1,7 @@
+<% content_for :viewer_javascript do %>
+  <%= javascript_include_tag 'leaflet_viewer', 'data-turbolinks-track': 'reload' %>
+<% end %>
+
 <% riiif_url = "/image-service/#{file_set.id}#{file_set.browser_cache_breaker}/info.json" %>
 <div id="image" style="height:100%;" class="no-context-menu-or-drag"></div>
 <script>
