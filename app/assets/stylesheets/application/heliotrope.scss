@@ -2175,6 +2175,18 @@ footer.press {
   }
 }
 
+.too .cozy-modal-search article a.search-result {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+
+  > i {
+    display: block;
+    font-style: normal;
+    font-weight: 700;
+  }
+}
+
 /* CSB v2 - new EReader */
 // Hide the outer document's annotation popup, not the popups inside ebook iframes.
 body:has(> #epub.too) hypothesis-adder {
@@ -2182,26 +2194,114 @@ body:has(> #epub.too) hypothesis-adder {
 }
 
 .too {
+  position: relative;
   display: grid;
   grid-template-rows: 1fr;
-  grid-template-columns: min-content 0 minmax(0, 1fr);
+  grid-template-columns: 54px 0 minmax(0, 1fr);
   grid-gap: 0;
   margin: 0;
   padding: 0;
   height: 100vh;
-  width: 100vw;
+  height: 100dvh;
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+  box-sizing: border-box;
   overflow: hidden;
 
-  // stops the "non-blocking, keep open" panels from pushing the book content off the right of the screen when open
+  // Keep Cozy's viewport-sized container bounded by the reader shell.
   .cozy-container {
+    height: 100%;
+    min-height: 0;
     width: 100%;
   }
 
+  .modal__header .modal__close,
+  .modal__header .modal__close::before {
+    color: #000 !important;
+    opacity: 1;
+  }
+
   &.panels-open {
-    grid-template-columns: min-content 25vw minmax(0, 1fr);
+    grid-template-columns: 54px clamp(300px, 28vw, 400px) minmax(0, 1fr);
+  }
+
+  .nm--toolbar #action-more[hidden] {
+    display: none !important;
+  }
+
+  .nm--toolbar-more-menu[hidden] {
+    display: none !important;
+  }
+
+  .nm--toolbar #action-more:not([hidden]) {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 44px;
+    min-height: 44px;
+    padding: 0 .25rem;
+    font-size: .75rem;
+  }
+
+  .nm--toolbar-more-menu {
+    position: absolute;
+    z-index: 40;
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(3.75rem, 1fr));
+    align-content: start;
+    gap: .5rem;
+    box-sizing: border-box;
+    width: 14rem;
+    max-width: calc(100vw - 64px);
+    max-height: calc(100vh - 1rem);
+    overflow-y: auto;
+    padding: .5rem;
+    border: 1px solid #aeb7c0;
+    border-radius: .25rem;
+    background: #fff;
+    box-shadow: 0 4px 16px rgba(0, 0, 0, .24);
+  }
+
+  .nm--toolbar-more-menu > * {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    box-sizing: border-box;
+    min-width: 0;
+    min-height: 44px;
+    border: 1px solid #c7c7c7;
+    border-radius: .2rem;
+    background: #f1f3f5;
+  }
+
+  .nm--toolbar-more-menu button,
+  .nm--toolbar-more-menu a {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    box-sizing: border-box;
+    width: 100%;
+    min-height: 44px;
+    color: inherit;
+    text-decoration: none;
+  }
+
+  .nm--toolbar-more-menu .cozy-control button,
+  .nm--toolbar-more-menu .cozy-control a {
+    height: 100%;
+    border: 0;
+    background: transparent;
+  }
+
+  .nm--toolbar-more-menu .cozy-control > button > i,
+  .nm--toolbar-more-menu .cozy-control > a > i {
+    flex: 0 0 auto;
   }
 
   .nm--panels {
+    width: 100%;
+
     .modal__overlay {
       height: 100%;
     }
@@ -2227,6 +2327,208 @@ body:has(> #epub.too) hypothesis-adder {
       flex: 1 1 auto;
       min-height: 0;
       height: auto !important;
+    }
+  }
+
+  @media screen and (max-width: 953px) {
+    &.panels-open {
+      grid-template-columns: 54px 0 minmax(0, 1fr);
+    }
+
+    .nm--panels {
+      position: absolute;
+      z-index: 25;
+      top: 0;
+      right: 0;
+      bottom: 0;
+      left: 54px;
+      width: auto;
+
+      &[data-modal-activated="false"] {
+        display: none;
+      }
+
+      &[data-modal-activated="true"] {
+        display: grid;
+      }
+
+      .cozy-modal {
+        width: 100%;
+      }
+
+      .modal__close {
+        min-width: 44px;
+        min-height: 44px;
+      }
+
+      .cozy-contents-toolbar[aria-hidden="false"] {
+        max-height: none;
+        overflow: visible;
+      }
+
+      .cozy-contents-contentlist a,
+      #outlineView .treeItem a,
+      .cozy-modal-search article a.search-result {
+        min-height: 44px;
+        display: flex;
+        align-items: center;
+        overflow-wrap: anywhere;
+      }
+
+      .cozy-modal-search article a.search-result {
+        align-items: flex-start;
+        flex-direction: column;
+        justify-content: center;
+      }
+
+      .cozy-modal-search article a.search-result > i {
+        flex: 0 0 auto;
+        font-style: normal;
+      }
+    }
+
+    .nm--reader {
+      grid-column: 3;
+    }
+
+    .nm--reader .cozy-modal:has(.cozy-bib-info-value),
+    .nm--reader .cozy-modal:has(#text-to-speech-help-info),
+    .nm--reader .cozy-modal:has(.cozy-social-share-links),
+    .nm--reader .cozy-modal:has(.cozy-modal-preferences) {
+      width: 100% !important;
+      max-width: 100%;
+
+      .modal__overlay {
+        width: 100%;
+      }
+
+      .modal__container {
+        width: 100% !important;
+        max-width: 100% !important;
+      }
+    }
+
+    .nm--reader .cozy-modal-preferences {
+      min-width: 0 !important;
+    }
+
+    .nm--reader .cozy-modal-preferences .modal__footer {
+      align-items: center;
+      display: flex;
+      flex-wrap: wrap;
+      gap: .5rem;
+      justify-content: center;
+    }
+
+    .nm--reader .cozy-modal-preferences .modal__footer > .button {
+      margin: 0;
+      white-space: nowrap;
+    }
+
+    .nm--panels:has(#hypothesis-panel[aria-hidden="false"]),
+    .nm--panels:has(#modal-notes[aria-hidden="false"]) {
+      top: auto;
+      bottom: env(safe-area-inset-bottom);
+      height: 45vh;
+      max-height: 50vh;
+      height: 45dvh;
+      max-height: 50dvh;
+    }
+
+    &.has-search-results-navigation .nm--reader {
+      box-sizing: border-box;
+      padding-bottom: calc(6.75rem + env(safe-area-inset-bottom));
+    }
+
+    &.has-search-results-navigation .nm--reader .cozy-panel-navigator {
+      display: none;
+    }
+
+    .search-results-navigator {
+      position: absolute;
+      z-index: 26;
+      right: 0;
+      bottom: 0;
+      left: 54px;
+      display: grid;
+      grid-template-rows: repeat(2, minmax(44px, 1fr));
+      min-height: calc(6.75rem + env(safe-area-inset-bottom));
+      padding: .25rem 1rem calc(.25rem + env(safe-area-inset-bottom));
+      background: #8a96a1;
+      border-top: 1px solid #c7c7c7;
+      box-sizing: border-box;
+
+      &[hidden] {
+        display: none !important;
+      }
+
+      .search-results-actions,
+      .search-results-stepper {
+        display: flex;
+        align-items: center;
+        min-width: 0;
+      }
+
+      .search-results-actions {
+        justify-content: space-between;
+        padding-left: .5rem;
+      }
+
+      .search-results-stepper {
+        justify-content: center;
+      }
+
+      button {
+        min-width: 44px;
+        min-height: 44px;
+        border: 0;
+        padding: 0;
+        background: transparent;
+        color: #111;
+        cursor: pointer;
+      }
+
+      .search-results-open {
+        flex: 0 1 auto;
+        max-width: calc(100% - 44px);
+        font-size: 1rem;
+        text-align: left;
+      }
+
+      .search-results-close {
+        flex: 0 0 44px;
+        font-size: 1.75rem;
+        line-height: 1;
+      }
+
+      .search-results-previous,
+      .search-results-next {
+        flex: 0 0 44px;
+        font-size: 1.75rem;
+        font-weight: 700;
+        line-height: 1;
+      }
+
+      .search-results-separator {
+        flex: 0 0 auto;
+        padding: 0 .25rem;
+      }
+
+      .search-results-count {
+        min-width: 0;
+        font-size: 1rem;
+        text-align: center;
+        white-space: nowrap;
+      }
+
+      button:focus-visible {
+        outline: 3px solid #00274c;
+        outline-offset: -3px;
+      }
+
+      [hidden] {
+        display: none !important;
+      }
     }
   }
   
@@ -2337,8 +2639,8 @@ body:has(> #epub.too) hypothesis-adder {
     }
   }
 
-  .cozy-navigator-range__status {
-    font-size: 12px;
+  &#epub .cozy-navigator-range__status {
+    font-size: 12px !important;
   }
 
   .cozy-module-left,
@@ -2346,8 +2648,80 @@ body:has(> #epub.too) hypothesis-adder {
     display: none;
   }
 
+  .cozy-modal-preferences form {
+    min-height: 0;
+    overflow-y: auto;
+  }
+
+  .cozy-modal-preferences #text-preview {
+    max-height: none;
+    overflow: visible;
+  }
+
+  .cozy-modal-preferences #text-preferences-scrolling-area {
+    flex: none;
+    overflow: visible;
+  }
+
+  @media screen and (min-width: 954px) {
+    .cozy-modal-social-share {
+      max-width: 400px;
+    }
+  }
+
+  .cozy-modal-social-share .cozy-social-share-links {
+    display: flex;
+    flex-direction: column;
+    gap: .5rem;
+  }
+
+  .cozy-modal-social-share .cozy-social-share-links a {
+    display: flex;
+    align-items: center;
+    min-height: 44px;
+    padding: .5rem .25rem;
+    border-bottom: 1px solid #c7c7c7;
+    color: inherit;
+    text-decoration: none;
+  }
+
+  .cozy-modal-social-share .cozy-social-share-links a:focus,
+  .cozy-modal-social-share .cozy-social-share-links a:hover {
+    background: #f1f3f5;
+    text-decoration: underline;
+  }
+
   .cozy-module-book {
     width: 100%;
+  }
+
+  @media screen and (max-width: 399px) {
+    .cozy-modal-preferences .cozy-fieldset-font_options .slider-control input[type="range"],
+    .cozy-modal-preferences .cozy-fieldset-spacing_options .slider-control input[type="range"] {
+      display: none;
+    }
+
+    .cozy-container .cozy-modal-preferences input[type="radio"] {
+      margin: 0;
+    }
+
+    .cozy-modal-preferences .cozy-fieldset-font_options > div:first-of-type {
+      display: flex;
+      align-items: flex-start;
+      flex-direction: column;
+      gap: .25rem;
+    }
+
+    .cozy-modal-preferences .cozy-fieldset-font_options #change-font {
+      margin-right: 0;
+    }
+
+    .cozy-modal-preferences .cozy-fieldset-font_options select {
+      box-sizing: border-box;
+      width: 100%;
+      min-width: 0;
+      max-width: 100%;
+    }
   }
 
   .cozy-module-book[data-manager="continuous"][data-layout="reflowable"] .epub-container {

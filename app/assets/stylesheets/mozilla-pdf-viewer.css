@@ -1,6 +1,7 @@
 /* A place to put mozilla-pdf-viwer-specific styles
  *
  * require common
+ *= require common/ereader-bottom-toolbar
  *= require_tree ./application
  *= require_tree ./mozilla-pdf-viewer
 */

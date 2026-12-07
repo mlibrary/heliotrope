@@ -1436,6 +1436,10 @@ div.cozy-panel-footer {
     font-size: .7em;
   }
 
+  #epub.too .cozy-container .cozy-panel-navigator .cozy-control-navigator .cozy-navigator-range__status {
+    font-size: 12px;
+  }
+
   #select-available-books {
     display: none;
   }
@@ -1517,4 +1521,3 @@ div.cozy-panel-footer {
     overflow-wrap: anywhere;
   }
 }
-
