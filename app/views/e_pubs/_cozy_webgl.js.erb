@@ -1,0 +1,335 @@
+var webglAccessibilityFields = [];
+
+<% if @parent_presenter.database? %>
+var webglDatabaseUrl = <%= raw(json_escape(@parent_presenter.database&.external_resource_url.to_json)) %>;
+var databaseButton = document.getElementById('action-database');
+if (databaseButton) {
+  databaseButton.addEventListener('click', function() {
+    if (webglDatabaseUrl) {
+      window.open(webglDatabaseUrl, '_blank', 'noopener');
+    } else {
+      console.error('The database URL is unavailable.');
+    }
+  });
+}
+<% end %>
+
+<% if @parent_presenter.webgl? %>
+var webglNoid = <%= raw(json_escape(@presenter.id.to_json)) %>;
+var webglA11yNoids = JSON.parse(localStorage.getItem('webgl_epub_noids_a11y_on') || '[]');
+var webglA11yOnStored = webglA11yNoids.indexOf(webglNoid) !== -1;
+var webglGameInstance;
+var webglGameReady = false;
+var webglLoading = false;
+var webglPendingPoi;
+var webglModal;
+
+var webglTitle = document.title.indexOf('A Mid-Republican House From Gabii') !== -1 ?
+  'Gabii Area B 3D Model' : 'Gabii Area A/B 3D Model';
+var webglDoi = document.title.indexOf('A Mid-Republican House From Gabii') !== -1 ?
+  'https://doi.org/10.3998/mpub.9231782.model' : 'https://doi.org/10.3998/mpub.11885571.cmp.webgl';
+var webglUnityConfig = {
+  companyName: 'Fulcrum',
+  productName: 'WebGL',
+  dataUrl: <%= raw(json_escape("/webgl/#{@webgl_unity.unity_data}".to_json)) %>,
+  frameworkUrl: <%= raw(json_escape("/webgl/#{@webgl_unity.unity_framework}".to_json)) %>,
+  codeUrl: <%= raw(json_escape("/webgl/#{@webgl_unity.unity_code}".to_json)) %>,
+  streamingAssetsUrl: 'StreamingAssets'
+};
+
+function releaseWebglKeyboardFocus() {
+  focusWebglCanvas('0');
+  var unityContainer = document.getElementById('unity-container');
+  if (unityContainer && unityContainer.contains(document.activeElement)) {
+    document.activeElement.blur();
+  }
+}
+
+function focusWebglCanvas(focus) {
+  if (webglGameReady && webglGameInstance) {
+    webglGameInstance.SendMessage('GameControl', 'FocusCanvas', focus);
+  }
+}
+
+function resizeWebgl() {
+  var unityContainer = document.getElementById('unity-container');
+  if (!unityContainer) {
+    return;
+  }
+
+  var width = unityContainer.parentElement.clientWidth;
+  if (!width) {
+    return;
+  }
+  unityContainer.style.width = width + 'px';
+  unityContainer.style.height = Math.ceil(600 * width / 1024) + 'px';
+  var canvas = document.getElementById('unity-canvas');
+  if (canvas) {
+    canvas.style.width = width + 'px';
+    canvas.style.height = unityContainer.style.height;
+  }
+}
+
+function startWebgl() {
+  if (webglGameInstance || webglLoading || window.heliotropeIncompatibleWebGlUser) {
+    return;
+  }
+
+  var canvas = document.getElementById('unity-canvas');
+  var loadingBar = document.getElementById('unity-loading-bar');
+  var progressBar = document.getElementById('unity-progress-bar-full');
+  var fullscreenButton = document.getElementById('webgl-fullscreen-button');
+  if (!canvas || typeof createUnityInstance !== 'function') {
+    console.error('WebGL could not be initialized: required Unity elements or loader are unavailable.');
+    return;
+  }
+
+  resizeWebgl();
+  webglLoading = true;
+  loadingBar.style.display = 'block';
+  createUnityInstance(canvas, webglUnityConfig, function(progress) {
+    progressBar.style.width = (100 * progress) + '%';
+  }).then(function(instance) {
+    webglLoading = false;
+    webglGameInstance = instance;
+    loadingBar.style.display = 'none';
+    fullscreenButton.disabled = false;
+    fullscreenButton.onclick = function() {
+      instance.SetFullscreen(1);
+    };
+    if (webglPendingPoi) {
+      sendWebglPoi(webglPendingPoi);
+      webglPendingPoi = null;
+    }
+  }).catch(function(error) {
+    webglLoading = false;
+    console.error('WebGL failed to load.', error);
+    loadingBar.textContent = 'The 3D model could not be loaded.';
+  });
+}
+
+function sendWebglPoi(id) {
+  if (!webglGameInstance || !webglGameReady) {
+    webglPendingPoi = id;
+    return;
+  }
+  var unityContainer = document.getElementById('unity-container');
+  focusWebglCanvas('1');
+  unityContainer.focus();
+  webglGameInstance.SendMessage('WebCommunicator', 'ShowString', id);
+  webglGameInstance.SendMessage('WebCommunicator', 'ShowStringTomb', id);
+}
+
+function openWebglPanel() {
+  if (!webglModal || webglModal.modal.getAttribute('aria-hidden') === 'false') {
+    return;
+  }
+  webglModal.activate(document.getElementById('action-webgl'));
+  if (window.heliotropeIncompatibleWebGlUser) {
+    document.getElementById('unity-container').innerHTML =
+      '<div id="epub-webgl-mobile-message">Sorry, it looks like your device or browser is not compatible with WebGL.<br>Please check our <a href="https://hdl.handle.net/2027/fulcrum.9231782/about">compatibility requirements</a>.</div>';
+  } else {
+    startWebgl();
+  }
+}
+
+function closeWebglPanel() {
+  if (webglModal && webglModal.modal.getAttribute('aria-hidden') === 'false') {
+    releaseWebglKeyboardFocus();
+    webglModal.deactivate(false);
+  }
+}
+
+function rememberWebglA11yMode(enabled) {
+  webglA11yOnStored = enabled;
+  var index = webglA11yNoids.indexOf(webglNoid);
+  if (enabled && index === -1) {
+    webglA11yNoids.push(webglNoid);
+  } else if (!enabled && index !== -1) {
+    webglA11yNoids.splice(index, 1);
+  }
+  if (webglA11yNoids.length) {
+    localStorage.setItem('webgl_epub_noids_a11y_on', JSON.stringify(webglA11yNoids));
+  } else {
+    localStorage.removeItem('webgl_epub_noids_a11y_on');
+  }
+}
+
+function webglAccessibilityOn() {
+  document.body.classList.add('a11y');
+  document.getElementById('action-webgl').disabled = true;
+  closeWebglPanel();
+  rememberWebglA11yMode(true);
+}
+
+function webglAccessibilityOff() {
+  document.body.classList.remove('a11y');
+  document.getElementById('action-webgl').disabled = false;
+  rememberWebglA11yMode(false);
+  openWebglPanel();
+}
+
+webglAccessibilityFields.push({
+  label: 'Accessibility Mode',
+  name: 'accessibility-mode',
+  inputs: [
+    { value: 'off', label: 'Off' },
+    { value: 'on', label: 'On' }
+  ],
+  value: webglA11yOnStored || window.heliotropeIncompatibleWebGlUser ? 'on' : 'off',
+  callback: function(value) {
+    if (value === 'on') {
+      webglAccessibilityOn();
+    } else {
+      webglAccessibilityOff();
+    }
+  },
+  hint: 'When Accessibility Mode is "On", the publication is read without the 3D model. All links to stratigraphic units point to external database records.'
+});
+
+var webglTemplate =
+  '<div class="webgl-reader-panel">' +
+    '<div class="webgl-panel-controls">' +
+      '<button id="webgl-fullscreen-button" class="button--sm webgl-fullscreen" type="button" aria-label="View 3D model in fullscreen" disabled>' +
+        '<i class="icon-fullscreen-enter oi" data-glyph="fullscreen-enter" aria-hidden="true"></i>' +
+      '</button>' +
+    '</div>' +
+    '<div id="unity-container" tabindex="0">' +
+      '<canvas id="unity-canvas"></canvas>' +
+      '<div id="unity-loading-bar">' +
+        '<div id="unity-logo"></div>' +
+        '<div id="unity-progress-bar-empty"><div id="unity-progress-bar-full"></div></div>' +
+      '</div>' +
+    '</div>' +
+    '<div class="panel-info">' +
+      '<h2>' + webglTitle + '</h2>' +
+      '<p><strong>' + webglDoi + '</strong></p>' +
+      '<p>This interactive section of the publication includes 3D models, descriptions, and links to the online database, and complements the narrative text. Interaction with this content is essential to engaging with our interpretation of the Gabii site. Readers are encouraged both to follow the narrative laid out in the text through the model and data, and to explore the 3D content and database freely.</p>' +
+      '<p><strong>Note:</strong> opening and closing the 3D model can cause the current location of the text to be reset to the previous section or chapter. Please make note of your current location in the navigation bar below before closing and opening the 3D model.</p>' +
+    '</div>' +
+  '</div>';
+
+webglModal = reader.modal({
+  title: webglTitle,
+  region: 'left',
+  className: { container: 'cozy-modal-webgl' },
+  modalContainer: document.querySelector('.nm--panels'),
+  template: webglTemplate,
+  callbacks: {
+    onShow: function() {
+      document.getElementById('epub').classList.add('webgl-panel-open');
+      window.requestAnimationFrame(resizeWebgl);
+    },
+    onClose: function() {
+      document.getElementById('epub').classList.remove('webgl-panel-open');
+    }
+  }
+});
+webglModal.modal.querySelector('.modal__close').setAttribute('aria-label', 'Close 3-D Model');
+webglModal.modal.querySelector('.modal__close').setAttribute('aria-controls', 'action-webgl');
+
+var webglLogo = document.querySelector('#action-webgl img');
+function useWebglLogoFallback() {
+  var fallback = document.createElement('i');
+  fallback.className = 'fa fa-cube';
+  fallback.setAttribute('aria-hidden', 'true');
+  webglLogo.replaceWith(fallback);
+}
+webglLogo.addEventListener('error', useWebglLogoFallback, { once: true });
+if (webglLogo.complete && webglLogo.naturalWidth === 0) {
+  useWebglLogoFallback();
+}
+
+document.getElementById('action-webgl').addEventListener('click', function() {
+  if (webglModal.modal.getAttribute('aria-hidden') === 'false') {
+    closeWebglPanel();
+  } else if (!webglA11yOnStored) {
+    openWebglPanel();
+  }
+});
+
+reader.on('ready', function() {
+  if (webglA11yOnStored) {
+    webglAccessibilityOn();
+  } else if (window.heliotropeIncompatibleWebGlUser) {
+    webglAccessibilityOn();
+    openWebglPanel();
+  } else {
+    openWebglPanel();
+  }
+  window.fetch_poi();
+});
+
+reader.on('resized', resizeWebgl);
+reader.on('ready:contents', function(contents) {
+  contents.content.querySelectorAll('a[data-uid], a[data-tid]').forEach(function(link) {
+    link.addEventListener('click', function(event) {
+      var id = link.getAttribute('data-tid') || link.getAttribute('data-uid');
+      event.preventDefault();
+      if (document.body.classList.contains('a11y')) {
+        window.open('https://doi.org/10.3998/gabii.1.' + id, '_blank', 'noopener');
+      } else {
+        openWebglPanel();
+        sendWebglPoi(id);
+      }
+    });
+  });
+});
+
+window.addEventListener('resize', resizeWebgl);
+window.addEventListener('pointerdown', function(event) {
+  var unityContainer = document.getElementById('unity-container');
+  if (unityContainer && !unityContainer.contains(event.target)) {
+    releaseWebglKeyboardFocus();
+  }
+}, true);
+document.addEventListener('keydown', function(event) {
+  if (event.key === 'Tab' && webglGameReady) {
+    focusWebglCanvas('0');
+  }
+}, true);
+document.getElementById('unity-container').addEventListener('blur', function() {
+  document.getElementById('unity-canvas').style.pointerEvents = 'none';
+  focusWebglCanvas('0');
+}, true);
+document.getElementById('unity-container').addEventListener('focus', function() {
+  document.getElementById('unity-canvas').style.pointerEvents = 'auto';
+  focusWebglCanvas('1');
+}, true);
+document.getElementById('unity-container').addEventListener('mousedown', function() {
+  document.querySelectorAll('iframe[id*="epubjs-view-"]').forEach(function(iframe) {
+    iframe.style.pointerEvents = 'none';
+  });
+});
+document.addEventListener('mouseup', function() {
+  document.querySelectorAll('iframe[id*="epubjs-view-"]').forEach(function(iframe) {
+    iframe.style.pointerEvents = 'auto';
+  });
+});
+
+window.GameControlReady = function() {
+  webglGameReady = true;
+  if (webglPendingPoi) {
+    sendWebglPoi(webglPendingPoi);
+    webglPendingPoi = null;
+  }
+};
+
+window.fetch_poi = function() {
+  $.get("<%= "#{epub_file_path(id: @presenter.id, file: 'epub-webgl-map.json')}" %>", function(data) {
+    window.poiToCfiMap = {};
+    data.forEach(function(map) {
+      window.poiToCfiMap[map.poi] = map.cfi;
+    });
+  }).fail(function(xhr, status, error) {
+    console.error('Unable to load WebGL-to-EPUB locations.', status, error);
+  });
+};
+
+window.goToParagraph = function(paragraph) {
+  var cfi = window.poiToCfiMap && window.poiToCfiMap['par' + paragraph];
+  if (cfi) {
+    reader.gotoPage('epubcfi(' + cfi + ')');
+  }
+};
+<% end %>

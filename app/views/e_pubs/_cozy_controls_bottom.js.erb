@@ -51,6 +51,9 @@
 
         // Reader Preferences [Aa]
         var preferencesControl = cozy.control.preferences({
+          <% if @parent_presenter.webgl? %>
+          fields: webglAccessibilityFields,
+          <% end %>
           region: 'bottom.navigator.right'
         }).addTo(reader);
         preferencesControl.getContainer().setAttribute('role', 'region');

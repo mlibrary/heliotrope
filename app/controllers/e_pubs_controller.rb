@@ -47,13 +47,7 @@ class EPubsController < CheckpointController # rubocop:disable Metrics/ClassLeng
     # When we "trust" the new reader outside of Princesse de Cleves we can throw out this Flipflop and the else branch
     if Flipflop.use_new_reader_style_wherever_possible?
       if @entity.is_a?(Sighrax::EpubEbook)
-        if @parent_presenter.webgl?
-          # Gabii needs work before we can use the new reader for it, such as adding "WebGL" and "Database" icons
-          @old_reader = true
-          render 'e_pubs/old_reader/show', layout: false
-        else
-          render 'e_pubs/show', layout: false
-        end
+        render 'e_pubs/show', layout: false
       elsif @entity.is_a?(Sighrax::PdfEbook)
         render 'e_pubs/show_pdf', layout: false
       else

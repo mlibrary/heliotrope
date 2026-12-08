@@ -25,6 +25,12 @@
     <script src="https://cdn.hypothes.is/hypothesis"></script>
   <% end %>
 
+  <% if @parent_presenter.webgl? %>
+    <% @webgl_unity = Webgl::Unity.from_directory(UnpackService.root_path_from_noid(@parent_presenter.webgl_id, 'webgl')) %>
+    <link rel="stylesheet" href="/webgl/<%= @parent_presenter.webgl_id %>/TemplateData/style.css">
+    <script src="/webgl/<%= @webgl_unity.unity_loader %>"></script>
+  <% end %>
+
   <%# This is a Princesse de Cleves EPUB thing %>
   <% if @map_file_presenter.present? %>
     <script type="text/javascript">
@@ -74,6 +80,17 @@
       <button id="action-contents" data-toolbar-pinned="contents" data-toggle="open" class="button--sm" aria-label="Contents">
           <i class="icon-align-left oi" data-glyph="align-left" title="Table of Contents" aria-hidden="true"></i>
       </button>
+
+      <% if @parent_presenter.webgl? %>
+        <button id="action-webgl" data-toggle="button" class="button--sm" aria-label="3D Model" title="3D Model">
+          <img class="webgl-toolbar-logo" src="<%= image_path('unity-logo.png') %>" alt="" aria-hidden="true">
+        </button>
+      <% end %>
+      <% if @parent_presenter.database? %>
+        <button id="action-database" data-toggle="button" class="button--sm" aria-label="Database" title="Database">
+          <i class="fa fa-database" aria-hidden="true"></i>
+        </button>
+      <% end %>
 
       <button id="action-search" data-toolbar-pinned="search" class="button--sm" data-toggle="open" aria-label="Search">
           <i class="icon-magnifying-glass oi" data-glyph="magnifying-glass" title="Search" aria-hidden="true"></i>
@@ -493,6 +510,7 @@
 
         <%= render partial: "e_pubs/cozy_controls_top", formats: [:js], presenter: @presenter, parent_presenter: @parent_presenter %>
         <%= render partial: "e_pubs/cozy_reader_panels", formats: [:js] %>
+        <%= render partial: "e_pubs/cozy_webgl", formats: [:js], presenter: @presenter, parent_presenter: @parent_presenter %>
 
         <%= render partial: "e_pubs/cozy_controls_bottom", formats: [:js], presenter: @presenter, parent_presenter: @parent_presenter %>
         <%= render partial: "e_pubs/cozy_toolbar_more", formats: [:js] %>

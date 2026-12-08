@@ -76,8 +76,6 @@
     <div class="old-reader" id="reader"></div>
 
     <script type="text/javascript">
-      if ( true ) {
-
         <% if @parent_presenter.use_hypothesis? %>
           // Create custom annotator button that is aware of its state
           var AnnotationTool = cozy.Control.Widget.Toggle.extend({
@@ -189,7 +187,6 @@
             fetch_poi();
           <% end %>
         });
-      }
     </script>
   <% end %>
   <%= render 'shared/ga' %>
