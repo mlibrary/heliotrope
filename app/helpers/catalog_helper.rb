@@ -3,6 +3,11 @@
 module CatalogHelper
   include Blacklight::CatalogHelperBehavior
 
+  # HELIO-5184 Optimize thumbnail loading for the first few documents
+  def thumbnail_loading(document_counter)
+    document_counter < 4 ? 'eager' : 'lazy'
+  end
+
   ##
   # Look up the current sort field, or provide the default if none is set
   #

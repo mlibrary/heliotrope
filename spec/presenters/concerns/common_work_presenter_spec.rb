@@ -65,6 +65,33 @@ RSpec.describe CommonWorkPresenter do
     end
   end
 
+  describe '#cover_thumbnail_tag' do
+    let(:solr_document) { ::SolrDocument.new(id: 'mono', has_model_ssim: ['Monograph'], hasRelatedMediaFragment_ssim: ['999999999']) }
+    let(:representative) { instance_double(Hyrax::FileSetPresenter, mime_type: mime_type) }
+    let(:mime_type) { 'image/jpeg' }
+
+    before do
+      allow(presenter).to receive(:cache_buster_id).and_return('999999999')
+      allow(presenter).to receive(:representative_presenter).and_return(representative)
+    end
+
+    it 'requests a smaller JPEG for a JPEG cover and preserves image options' do
+      image = Nokogiri::HTML.fragment(presenter.cover_thumbnail_tag(286, alt: 'Cover')).at_css('img')
+      expect(image['src']).to eq('/image-service/999999999/full/286,/0/default.jpg')
+      expect(image['alt']).to eq('Cover')
+    end
+
+    it 'keeps PNG for sources that may have transparency' do
+      allow(representative).to receive(:mime_type).and_return('image/png')
+      expect(presenter.cover_thumbnail_tag(286)).to include('/default.png')
+    end
+
+    it 'keeps PNG when the representative metadata is unavailable' do
+      allow(presenter).to receive(:representative_presenter).and_return(nil)
+      expect(presenter.cover_thumbnail_tag(286)).to include('/default.png')
+    end
+  end
+
   describe '#poster_tag' do
     subject { presenter.poster_tag(options) }
 

@@ -4,14 +4,19 @@ module CommonWorkPresenter
   extend ActiveSupport::Concern
   include Skylight::Helpers
 
-  def thumbnail_tag(width, options = {})
+  def thumbnail_tag(width, options = {}, format = 'png')
     options['style'] = "filter: grayscale(1)" if respond_to?(:tombstone?) && tombstone?
     if representative_id.present?
-      ActionController::Base.helpers.image_tag(Riiif::Engine.routes.url_helpers.image_path(cache_buster_id, "#{width},", format: "png"), options)
+      ActionController::Base.helpers.image_tag(Riiif::Engine.routes.url_helpers.image_path(cache_buster_id, "#{width},", format: format), options)
     else
       options[:style] = "max-width: #{width}px"
       ActionController::Base.helpers.image_tag(thumbnail_path || '', options)
     end
+  end
+
+  def cover_thumbnail_tag(width, options = {})
+    format = representative_presenter&.mime_type == 'image/jpeg' ? 'jpg' : 'png'
+    thumbnail_tag(width, options, format)
   end
 
   def poster_tag(options = {})

@@ -109,7 +109,7 @@ RSpec.describe "monograph_catalog/index.html.erb" do
 
       it 'defers the full-size image without changing the thumbnail' do
         allow(monograph_presenter).to receive(:representative_id).and_return('cover')
-        allow(monograph_presenter).to receive(:thumbnail_tag).with(286, anything).and_return('<img src="/small-cover.png">'.html_safe)
+        allow(monograph_presenter).to receive(:cover_thumbnail_tag).with(286, anything).and_return('<img src="/small-cover.png">'.html_safe)
         allow(monograph_presenter).to receive(:poster_url).and_return(poster_url)
         render
 

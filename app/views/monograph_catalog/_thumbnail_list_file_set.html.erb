@@ -1,16 +1,17 @@
 <% fs_presenter = Hyrax::FileSetPresenter.new(document, nil, nil) %>
 <% docp = document_presenter(document) %>
+<% loading = thumbnail_loading(document_counter) %>
 <%- if docp.thumbnail.exists? && tn = docp.thumbnail.thumbnail_tag({alt: fs_presenter.alt_text.first}, counter: document_counter_with_offset(document_counter)) %>
   <div class="document-thumbnail col-sm-3">
     <%=
       if fs_presenter.use_riiif_for_icon?
         riiif_icon = "/image-service/#{fs_presenter.id + fs_presenter&.browser_cache_breaker}/full/200,/0/default.png"
         alt_text = fs_presenter.alt_text.first || ''
-        '<img src="' + riiif_icon  + '" alt="' + alt_text + '">'.html_safe
+        image_tag(riiif_icon, alt: alt_text, loading: loading)
       elsif fs_presenter.use_svgicon?
-        image_tag(fs_presenter.svgicon_type, class: 'svgicon', alt: fs_presenter.svgicon_alt, sizes: "(max-width: 100%)", width: "200px", height: "auto")
+        image_tag(fs_presenter.svgicon_type, class: 'svgicon', alt: fs_presenter.svgicon_alt, sizes: "(max-width: 100%)", width: "200px", height: "auto", loading: loading)
       else
-        docp.thumbnail.thumbnail_tag({ alt: fs_presenter.alt_text.first || ''}, { suppress_link: true })
+        docp.thumbnail.thumbnail_tag({ alt: fs_presenter.alt_text.first || '', loading: loading }, { suppress_link: true })
       end
     %>
     <% if fs_presenter.external_resource? %>
