@@ -96,7 +96,7 @@ module EmbedCodeService
       if file_set_presenter.interactive_application? || file_set_presenter.interactive_map?
         # these data attributes prompt CSB to add a button that opens the embedded FileSet in a modal
         # see https://github.com/mlibrary/cozy-sun-bear/blob/51b7e4e62be0e4b0afb6c43b08fbbc46de312204/src/utils/manglers.js#L189
-        node['data-href'] = file_set_presenter.embed_link
+        node['data-href'] = file_set_presenter.epub_embed_link
         node['data-title'] = file_set_presenter.embed_code_title
         node['data-resource-type'] = resource_type(file_set_presenter)
 
@@ -117,10 +117,10 @@ module EmbedCodeService
         # we must ensure this node is inserted above any existing <figcaption>
         if figcaption.present?
           figcaption.add_previous_sibling(heading) if heading.present?
-          figcaption.add_previous_sibling(file_set_presenter.embed_code)
+          figcaption.add_previous_sibling(file_set_presenter.epub_embed_code)
         else
           node.add_child(heading) if heading.present?
-          node.add_child(file_set_presenter.embed_code)
+          node.add_child(file_set_presenter.epub_embed_code)
         end
       end
 
@@ -145,7 +145,7 @@ module EmbedCodeService
       if file_set_presenter.interactive_application? || file_set_presenter.interactive_map?
         # these data attributes prompt CSB to add embed modal and button
         # see https://github.com/mlibrary/cozy-sun-bear/blob/51b7e4e62be0e4b0afb6c43b08fbbc46de312204/src/utils/manglers.js#L189
-        node.add_next_sibling("<div data-href=\"#{file_set_presenter.embed_link}\" " \
+        node.add_next_sibling("<div data-href=\"#{ERB::Util.html_escape(file_set_presenter.epub_embed_link)}\" " \
                               "data-title=\"#{file_set_presenter.embed_code_title}\" " \
                               "data-resource-type=\"#{resource_type(file_set_presenter)}\" />")
       else
@@ -154,9 +154,9 @@ module EmbedCodeService
         # full embed markup added to XHTML file for these
         # the local image is no longer needed, just replace it with the embed code
         if heading.present?
-          node.replace("#{heading}#{file_set_presenter.embed_code}")
+          node.replace("#{heading}#{file_set_presenter.epub_embed_code}")
         else
-          node.replace(file_set_presenter.embed_code)
+          node.replace(file_set_presenter.epub_embed_code)
         end
       end
     end

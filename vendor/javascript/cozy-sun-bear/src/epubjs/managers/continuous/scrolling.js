@@ -340,6 +340,10 @@ class ScrollingContinuousViewManager {
   }
 
   resize(width, height){
+    if (this.settings.resizeGuard && this.settings.resizeGuard()) {
+      return;
+    }
+
     let stageSize = this.stage.size(width, height);
     if ( this.resizeTimeout ) {
       clearTimeout(this.resizeTimeout);
@@ -838,4 +842,3 @@ ScrollingContinuousViewManager.toString = function() { return 'continuous'; }
 EventEmitter(ScrollingContinuousViewManager.prototype);
 
 export default ScrollingContinuousViewManager;
-

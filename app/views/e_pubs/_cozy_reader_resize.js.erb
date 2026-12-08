@@ -1,0 +1,41 @@
+var epubReaderShell = document.querySelector('#epub.too');
+var epubReaderViewport = document.getElementById('reader');
+var epubReaderResizeObserver;
+
+function resizeEpubReader() {
+  if (reader.rendition && reader.rendition.manager && reader.rendition.manager.stage) {
+    reader.rendition.resize();
+  }
+}
+
+if (epubReaderShell && epubReaderViewport && 'ResizeObserver' in window) {
+  epubReaderShell.setAttribute('data-reader-resize-observed', 'true');
+
+  var lastReaderSize = {
+    width: epubReaderViewport.clientWidth,
+    height: epubReaderViewport.clientHeight
+  };
+  epubReaderResizeObserver = new ResizeObserver(function() {
+    var width = epubReaderViewport.clientWidth;
+    var height = epubReaderViewport.clientHeight;
+    if (width === lastReaderSize.width && height === lastReaderSize.height) {
+      return;
+    }
+
+    lastReaderSize = { width: width, height: height };
+    resizeEpubReader();
+  });
+  epubReaderResizeObserver.observe(epubReaderViewport);
+}
+
+var epubReaderWasFullscreen = isEpubEmbedFullscreen();
+function handleEpubFullscreenChange() {
+  var isFullscreen = isEpubEmbedFullscreen();
+  if (epubReaderWasFullscreen && !isFullscreen) {
+    window.requestAnimationFrame(resizeEpubReader);
+  }
+  epubReaderWasFullscreen = isFullscreen;
+}
+
+document.addEventListener('fullscreenchange', handleEpubFullscreenChange);
+document.addEventListener('webkitfullscreenchange', handleEpubFullscreenChange);

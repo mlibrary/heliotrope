@@ -187,7 +187,9 @@ export var Modal = Class.extend({
     var readerContainer = this.options.modalContainer.closest('#epub.too');
     if (readerContainer) {
       readerContainer.classList.toggle('panels-open', open);
-      window.dispatchEvent(new Event('resize'));
+      if (!readerContainer.hasAttribute('data-reader-resize-observed')) {
+        window.dispatchEvent(new Event('resize'));
+      }
     }
   },
 
@@ -469,6 +471,10 @@ Reader.include({
     iframe.style.width = '100%';
     iframe.style.height = '100%';
     iframe.setAttribute('title', options.title);
+    if (options.allowFullscreen) {
+      iframe.setAttribute('allow', 'fullscreen');
+      iframe.setAttribute('allowfullscreen', '');
+    }
     iframe = modalDiv.appendChild(iframe);
 
     if ( options.onLoad ) {

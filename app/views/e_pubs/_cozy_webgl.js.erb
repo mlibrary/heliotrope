@@ -276,7 +276,6 @@ reader.on('ready:contents', function(contents) {
   });
 });
 
-window.addEventListener('resize', resizeWebgl);
 window.addEventListener('pointerdown', function(event) {
   var unityContainer = document.getElementById('unity-container');
   if (unityContainer && !unityContainer.contains(event.target)) {

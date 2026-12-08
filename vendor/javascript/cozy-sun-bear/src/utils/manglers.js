@@ -218,6 +218,7 @@ var EnhancedFigureUpdater = class extends BaseUpdater {
       reader.popup({
         title: 'View ' + iframe_title,
         href: iframe_href,
+        allowFullscreen: element.dataset.resourceType === 'interactive-map',
         onLoad: function(contentDocument, modal) {
         }
       })

@@ -62,11 +62,15 @@ class StickyIframeView extends IframeView {
 
         this.iframe = this.element.querySelector("iframe");
         if ( this.iframe ) {
+            this.iframe.setAttribute("allow", "fullscreen");
+            this.iframe.setAttribute("allowfullscreen", "");
             return this.iframe;
         }
 
         this.iframe = document.createElement("iframe");
         this.iframe.id = this.id;
+        this.iframe.setAttribute("allow", "fullscreen");
+        this.iframe.setAttribute("allowfullscreen", "");
         this.iframe.scrolling = "no"; // Might need to be removed: breaks ios width calculations
         this.iframe.style.overflow = "hidden";
         this.iframe.seamless = "seamless";
@@ -345,4 +349,3 @@ class StickyIframeView extends IframeView {
 }
 
 export default StickyIframeView;
-

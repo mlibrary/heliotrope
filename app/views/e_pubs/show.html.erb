@@ -359,12 +359,11 @@
               if (readerContainer) {
                 readerContainer.classList.toggle('panels-open', open);
                 if (window.matchMedia('(min-width: 954px)').matches) {
-                  // epub.js re-measures on resize only when the docked panel changes the
-                  // reading width. Mobile sheets overlay the reader and must not reflow it.
-                  window.dispatchEvent(new Event('resize'));
-                  requestAnimationFrame(function() {
+                  // ResizeObserver handles docked panel changes; keep this fallback for
+                  // browsers without it.
+                  if (!readerContainer.hasAttribute('data-reader-resize-observed')) {
                     window.dispatchEvent(new Event('resize'));
-                  });
+                  }
                 }
               }
             }
@@ -480,6 +479,13 @@
           }
         });
         <% end %>
+        function isEpubEmbedFullscreen() {
+          var fullscreenElement = document.fullscreenElement || document.webkitFullscreenElement;
+          var readerShell = document.querySelector('#epub.too');
+          return Boolean(fullscreenElement && fullscreenElement.tagName === 'IFRAME' &&
+            readerShell && readerShell.contains(fullscreenElement));
+        }
+
         // Configure and initiate reader
         var reader = cozy.reader('reader', {
           href: "<%= "#{main_app.epub_url.gsub!(/\?.*/, '')}/" %>",
@@ -492,7 +498,8 @@
           metadata: {
             doi: '<%= @citable_link %>',
             location: 'Ann Arbor, MI'
-          }
+          },
+          resizeGuard: isEpubEmbedFullscreen
         });
         <% if @map_file_presenter.present? %>
         map_modal = reader.modal({
@@ -510,6 +517,7 @@
 
         <%= render partial: "e_pubs/cozy_controls_top", formats: [:js], presenter: @presenter, parent_presenter: @parent_presenter %>
         <%= render partial: "e_pubs/cozy_reader_panels", formats: [:js] %>
+        <%= render partial: "e_pubs/cozy_reader_resize", formats: [:js] %>
         <%= render partial: "e_pubs/cozy_webgl", formats: [:js], presenter: @presenter, parent_presenter: @parent_presenter %>
 
         <%= render partial: "e_pubs/cozy_controls_bottom", formats: [:js], presenter: @presenter, parent_presenter: @parent_presenter %>

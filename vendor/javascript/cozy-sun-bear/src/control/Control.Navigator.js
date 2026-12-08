@@ -185,8 +185,32 @@ export var Navigator = Control.extend({
     // this._reader.updateLiveStatus(message);
   },
 
-  _initializeNavigator: function(locations) {
+  _initializeNavigator: function(locations, current) {
     var self = this;
+
+    current = current || this._reader.currentLocation();
+    if (!current || typeof current.start === 'undefined' || current.start === null) {
+      if (!this._waitingForInitialLocation) {
+        this._waitingForInitialLocationEvent = this._reader.locations.cfiFromLocation ? 'relocated' : 'updateLocation';
+        this._waitingForInitialLocation = function(location) {
+          if (!location || typeof location.start === 'undefined' || location.start === null) {
+            return;
+          }
+          this._reader.off(this._waitingForInitialLocationEvent, this._waitingForInitialLocation);
+          this._waitingForInitialLocation = null;
+          this._waitingForInitialLocationEvent = null;
+          this._initializeNavigator(locations, location);
+        }.bind(this);
+        this._reader.on(this._waitingForInitialLocationEvent, this._waitingForInitialLocation);
+      }
+      return;
+    }
+
+    if (this._waitingForInitialLocation) {
+      this._reader.off(this._waitingForInitialLocationEvent, this._waitingForInitialLocation);
+      this._waitingForInitialLocation = null;
+      this._waitingForInitialLocationEvent = null;
+    }
 
     this._initiated = true;
 
@@ -203,7 +227,6 @@ export var Navigator = Control.extend({
     this._control.max = max;
     this._control.min = min;
 
-    var current = this._reader.currentLocation();
     var value = this._parseLocation(current);
     this._control.value = value;
     this._last_value = this._control.value
@@ -287,18 +310,10 @@ export var Navigator = Control.extend({
       return start;
     }
 
-    if ( typeof(location.start) == 'undefined' ) {
-        // If the window is being resized while the reader is still loading an EPUB chapter, then...
-        // `location.start` will be undefined here. This causes the reader to appear to load forever.
-        // I _think_ this is going to be a rarity in the wild, although clicking the full screen...
-        // button too soon will also cause it. Also, it's actually very likely to happen when a ...
-        // developer opens a "docked" dev tools dialog while CSB is loading a complex chapter.
-        // In this event starting from scratch with a page reload seems like the best move.
-        // Anything else causes a recursive, asynchronous mess.
-        console.log("AHOY NAVIGATOR location lost. Window resized while loading? Reloading page.");
-        window.location.reload(); // errors may still appear in the console before the reload occurs
+    if (!location || typeof location.start === 'undefined' || location.start === null) {
+      return;
     }
-    else if ( typeof(location.start) == 'object' ) {
+    if ( typeof(location.start) == 'object' ) {
       if ( location.start.location != null ) {
         value = location.start.location;
       } else {
