@@ -38,7 +38,7 @@
       <span class="authors"><%= render_markdown authorship_display %></span>
     <% end %>
     <!-- ACCESS INDICATORS and OPTIONS -->
-    <%= render partial: 'access_options.html.erb', locals: { auth: @auth, presenter: @monograph_presenter } if @auth.present? %>
+    <%= render partial: 'access_options', locals: { auth: @auth, presenter: @monograph_presenter } if @auth.present? %>
     <!-- PREVIOUS/NEXT EDITION MESSAGE -->
     <% if @monograph_presenter.previous_edition_url.present? || @monograph_presenter.next_edition_url.present? %>
       <div class="edition-links">

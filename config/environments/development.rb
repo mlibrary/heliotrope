@@ -84,10 +84,10 @@ Rails.application.configure do
   # }
 
   # Raises error for missing translations
-  config.action_view.raise_on_missing_translations = true
+  config.i18n.raise_on_missing_translations = true
 
   # share console to VM host, which gets rid of all the Rails server warnings
-  config.web_console.whitelisted_ips = '10.0.2.2'
+  config.web_console.allowed_ips = '10.0.2.2'
 
   # Use an evented file watcher to asynchronously detect changes in source code,
   # routes, locales, etc. This feature depends on the listen gem.
