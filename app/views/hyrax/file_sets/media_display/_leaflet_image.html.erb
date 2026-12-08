@@ -2,6 +2,9 @@
 <% content_for :head do %>
   <meta name="turbolinks-cache-control" content="no-cache">
 <% end %>
+<% content_for :viewer_javascript do %>
+  <%= javascript_include_tag 'leaflet_viewer', 'data-turbolinks-track': 'reload' %>
+<% end %>
 
 <% riiif_url = "/image-service/#{file_set.id}#{file_set.browser_cache_breaker}/info.json" %>
 <div id="image" class="no-context-menu-or-drag"></div>

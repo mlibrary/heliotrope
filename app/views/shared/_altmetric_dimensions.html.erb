@@ -1,11 +1,14 @@
 <% if controller_name == "monograph_catalog" %>
+  <% has_altmetric_badge = false %>
+  <% has_dimensions_badge = false %>
   <div class="metrics">
     <% if presenter.isbn_noformat.present? %>
-    <script type='text/javascript' src='https://d1bxh8uas1mnw7.cloudfront.net/assets/embed.js'></script>
+      <% has_altmetric_badge = true %>
       <div data-badge-type="1" data-isbn="<%= presenter.isbn_noformat.first %>" data-hide-no-mentions="true" class="altmetric-embed"></div>
     <% end %>
     <% if presenter.doi.present? %>
-        <span class="__dimensions_badge_embed__" data-doi="<%= presenter.doi_path %>" data-hide-zero-citations="true" data-legend="never" data-style="large_rectangle"></span><script async src="https://badge.dimensions.ai/badge.js" charset="utf-8"></script>
+        <% has_dimensions_badge = true %>
+        <span class="__dimensions_badge_embed__" data-doi="<%= presenter.doi_path %>" data-hide-zero-citations="true" data-legend="never" data-style="large_rectangle"></span>
     <% end %>
 <!--    Note: We previously used IRUS badge widget here, but have replaced it with Counter statistics in the Stats tab -->
   </div>
@@ -17,12 +20,19 @@
         </div>
       <% end %>
     <% if presenter&.previous_edition_presenter&.isbn_noformat&.present? %>
-      <script type='text/javascript' src='https://d1bxh8uas1mnw7.cloudfront.net/assets/embed.js'></script>
+      <% has_altmetric_badge = true %>
       <div data-badge-type="1" data-isbn="<%= presenter&.previous_edition_presenter&.isbn_noformat&.first %>" data-hide-no-mentions="true" class="altmetric-embed"></div>
     <% end %>
     <% if presenter.doi.present? %>
-      <span class="__dimensions_badge_embed__" data-doi="<%= presenter&.previous_edition_presenter&.doi_path %>" data-hide-zero-citations="true" data-legend="never" data-style="large_rectangle"></span><script async src="https://badge.dimensions.ai/badge.js" charset="utf-8"></script>
+      <% has_dimensions_badge = true %>
+      <span class="__dimensions_badge_embed__" data-doi="<%= presenter&.previous_edition_presenter&.doi_path %>" data-hide-zero-citations="true" data-legend="never" data-style="large_rectangle"></span>
     <% end %>
       </div>
+  <% end %>
+  <% if has_altmetric_badge %>
+    <script async src="https://d1bxh8uas1mnw7.cloudfront.net/assets/embed.js"></script>
+  <% end %>
+  <% if has_dimensions_badge %>
+    <script async src="https://badge.dimensions.ai/badge.js" charset="utf-8"></script>
   <% end %>
 <% end %>
