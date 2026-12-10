@@ -28,6 +28,25 @@ describe 'Press Catalog' do
         end
       end
 
+      it 'renders constraints and a view-preserving start over link without deprecated helpers' do
+        # Blacklight's own components call deprecated helpers inside Deprecation.silence, so only count unsilenced warnings
+        emitted = []
+        allow(Deprecation).to receive(:warn).and_wrap_original do |original, context, message = nil, *rest|
+          emitted << message unless context.respond_to?(:silenced?) && context.silenced?
+          original.call(context, message, *rest)
+        end
+
+        visit press_catalog_path(umich.subdomain, q: 'Red', view: 'list')
+
+        expect(page).to have_css('#appliedParams .appliedFilter.query .filterValue', text: 'Red')
+        expect(page).to have_css("#appliedParams .appliedFilter a.remove[role='button']")
+        expect(page).to have_link('Start Over', href: %r{\A/umich\?.*view=list})
+        expect(emitted.grep(/start_over_path|constraint_query_label|render_constraints/)).to be_empty
+
+        visit press_catalog_path(umich.subdomain, q: 'Red', view: 'gallery')
+        expect(page).to have_link('Start Over', href: %r{\A/umich(\?locale=en)?\z})
+      end
+
       it 'visits the catalog page for a press' do
         # The catalog for a certain press
         visit "/#{umich.subdomain}"
