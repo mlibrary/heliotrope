@@ -104,6 +104,20 @@ RSpec.describe "monograph_catalog/index.html.erb" do
   describe 'index_monograph' do
     before { allow(monograph_presenter).to receive(:epub?).and_return(false) }
 
+    context 'access options' do
+      it 'renders the login prompt without a dotted partial name deprecation' do
+        assign(:auth, instance_double(Auth, actor_unauthorized?: true, actor_authenticated?: false))
+        allow(monograph_presenter).to receive(:access_level).and_return(monograph_presenter.access_indicators(:restricted))
+        allow(ActiveSupport::Deprecation).to receive(:warn).and_call_original
+
+        render
+
+        expect(rendered).to have_css('.access-options-alert')
+        expect(rendered).to have_link('Log in', href: monograph_authentication_path(monograph_presenter.id))
+        expect(ActiveSupport::Deprecation).not_to have_received(:warn).with(/Rendering actions with .* in the name is deprecated/, any_args)
+      end
+    end
+
     context 'enlarged cover' do
       let(:poster_url) { '/image-service/cover/full/full/0/default.png' }
 
