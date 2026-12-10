@@ -1,0 +1,16 @@
+<%= render(@layout.new(facet_field: layout_presenter)) do |component| %>
+  <% component.with_label do %>
+    <%= @facet_field.label %>
+  <% end %>
+  <% component.with_body do %>
+    <ul class="facet-values list-unstyled">
+      <%= render facet_items %>
+
+      <% if more_facets? %>
+        <li class="more_facets_link">
+          <%= link_to more_facets_label, more_facets_path, class: "more_facets_link", data: { 'blacklight-modal': 'trigger' } %>
+        </li>
+      <% end %>
+    </ul>
+  <% end %>
+<% end %>

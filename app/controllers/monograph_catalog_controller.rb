@@ -29,11 +29,11 @@ class MonographCatalogController < ApplicationCatalogController
 
     config.add_facet_field solr_name('section_title', :facetable),
                            label: "Section", url_method: :facet_url_helper,
-                           partial: 'custom_section_facet',
+                           component: SectionFacetComponent,
                            helper_method: :markdown_as_text_facet
     config.add_facet_field solr_name('keyword', :facetable), label: "Keyword", limit: 5, more_limit: 1000,
                            url_method: :facet_url_helper,
-                           partial: 'case_insensitive_sort_facet'
+                           component: CaseInsensitiveSortFacetComponent
     config.add_facet_field solr_name('creator', :facetable), label: 'Creator', limit: 5, url_method: :facet_url_helper
     config.add_facet_field solr_name('content_type', :facetable), label: "Content", show: false
     config.add_facet_field solr_name('resource_type', :facetable), label: "Format", limit: 5, url_method: :facet_url_helper
@@ -47,7 +47,7 @@ class MonographCatalogController < ApplicationCatalogController
   instrument_method
   def facet
     # Related to helpers/facets_helper#facet_url_helper
-    # and views/catalog/_facet_limit.html.erb
+    # and CatalogFacetFieldListComponent
     # For the monograph_catalog we need the monograph_id to run through blacklight
     super
   end

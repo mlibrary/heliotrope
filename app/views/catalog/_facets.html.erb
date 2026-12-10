@@ -1,7 +1,7 @@
 <% # main container for facets/limits menu -%>
-<% if has_facet_values? facet_field_names, @response %>
+<% if facet_values_present? facet_field_names, @response %>
   <% # container for facet groups -%>
-  <% Deprecation.silence(Blacklight::Facet) { facet_group_names }.each do |groupname| %>
+  <% blacklight_config.facet_group_names.each do |groupname| %>
     <%= render 'facet_group', groupname: groupname %>
   <% end %>
   <% if params['controller'] == "press_catalog" %>
