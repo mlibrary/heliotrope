@@ -6,8 +6,8 @@
     </div>
   <% end %>
   <%= content_tag :div, id: @panel_id, class: 'facets-collapse collapse' do %>
-    <% ::Deprecation.silence(Blacklight::FacetsHelperBehavior) do %>
-      <%= helpers.render_facet_partials @fields, response: @response %>
+    <% helpers.facet_displays_for(@fields, @response).each do |field_config, display_facet| %>
+      <%= render Blacklight::FacetComponent.new(display_facet: display_facet, field_config: field_config, component: helpers.facet_component_class(field_config)) %>
     <% end %>
   <% end %>
 <% end %>
