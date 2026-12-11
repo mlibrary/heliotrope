@@ -2,10 +2,13 @@
 
 class PressCatalogController < ApplicationCatalogController
   include Skylight::Helpers
+  # Search history initializes search state, so register this press's facets first.
+  skip_before_action :set_current_search_session, only: :index
   before_action :load_press
   before_action :load_actor_product_ids, except: %i[facet]
   before_action :load_allow_read_product_ids, except: %i[facet]
   before_action :conditional_blacklight_configuration
+  before_action :set_current_search_session, only: :index
   before_action :wayfless_redirect_to_shib_login, only: %i[index]
   after_action :add_counter_stat, only: %i[index]
 
@@ -13,6 +16,7 @@ class PressCatalogController < ApplicationCatalogController
   with_themed_layout 'catalog'
 
   configure_blacklight do |config|
+    config.search_state_fields += %i[press user_access]
     config.search_builder_class = PressSearchBuilder
     config.index.partials = %i[index]
     config.view.gallery.partials = %i[index]
