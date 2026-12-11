@@ -9,6 +9,14 @@ describe CatalogSearchBuilder do
   let(:solr_params) { { fq: [] } }
 
   describe '#filter_published_monographs_for_oai' do
+    it 'retains the OAI verb when request parameters become search state' do
+      params = ActionController::Parameters.new(verb: 'ListRecords', metadataPrefix: 'oai_dc')
+      state = Blacklight::SearchState.new(params, config)
+      search_builder.with(state).filter_published_monographs_for_oai(solr_params)
+
+      expect(solr_params[:fq]).to include('visibility_ssi:open', '-suppressed_bsi:true')
+    end
+
     context 'when handling OAI requests' do
       before do
         allow(search_builder).to receive(:blacklight_params).and_return({ verb: 'ListRecords' })
