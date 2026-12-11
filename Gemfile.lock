@@ -163,6 +163,13 @@ GEM
     bcp47 (0.3.3)
       i18n
     bcrypt (3.1.22)
+    better_html (2.1.1)
+      actionview (>= 6.0)
+      activesupport (>= 6.0)
+      ast (~> 2.0)
+      erubi (~> 1.4)
+      parser (>= 2.4)
+      smart_properties
     bigdecimal (4.0.1)
     bindex (0.8.1)
     blacklight (7.36.2)
@@ -337,6 +344,13 @@ GEM
     em-websocket (0.5.3)
       eventmachine (>= 0.12.9)
       http_parser.rb (~> 0)
+    erb_lint (0.9.0)
+      activesupport
+      better_html (>= 2.0.1)
+      parser (>= 2.7.1.4)
+      rainbow
+      rubocop (>= 1)
+      smart_properties
     erubi (1.13.1)
     ethon (0.16.0)
       ffi (>= 1.15.0)
@@ -1146,6 +1160,7 @@ GEM
     skylight (5.3.5)
       activesupport (>= 5.2.0)
     slop (4.10.1)
+    smart_properties (1.17.0)
     snaky_hash (2.0.7)
       hashie (>= 0.1.0, < 6)
       version_gem (~> 1.1, >= 1.1.14)
@@ -1314,6 +1329,7 @@ DEPENDENCIES
   coveralls_reborn
   devise (>= 4.7.1)
   devise-guests (~> 0.7)
+  erb_lint (= 0.9.0)
   factory_bot_rails
   fakefs
   faker

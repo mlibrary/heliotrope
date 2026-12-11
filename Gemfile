@@ -243,6 +243,7 @@ group :development, :test do
   # test coverage with coveralls
   # gem 'coveralls', require: false
   gem 'coveralls_reborn', require: false
+  gem 'erb_lint', '0.9.0', require: false
   gem 'factory_bot_rails'
   gem "fakefs", require: "fakefs/safe"
   gem "faker"

@@ -1,0 +1,33 @@
+---
+# This is an advisory pilot; Ruumba remains the existing CI check.
+glob: "app/views/**/*.erb"
+# The HTML parser treats JavaScript and plain text as markup.
+exclude:
+  - '**/*.js.erb'
+  - '**/*.text.erb'
+EnableDefaultLinters: false
+linters:
+  ParserErrors:
+    enabled: true
+  CommentSyntax:
+    enabled: true
+  SpaceAroundErbTag:
+    enabled: true
+  Rubocop:
+    enabled: true
+    rubocop_config:
+      inherit_from:
+        - .rubocop.yml
+      Lint/DuplicateHashKey:
+        Enabled: true
+      Lint/FormatParameterMismatch:
+        Enabled: true
+      Lint/LiteralAsCondition:
+        Enabled: true
+      Lint/ShadowedArgument:
+        Enabled: true
+    only:
+      - Lint/DuplicateHashKey
+      - Lint/FormatParameterMismatch
+      - Lint/LiteralAsCondition
+      - Lint/ShadowedArgument

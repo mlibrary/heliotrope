@@ -264,6 +264,29 @@ $ bundle exec rails lib_spec
 $ bundle exec rspec
 ```
 
+### ERB Lint pilot
+
+ERB Lint is an advisory check alongside Ruumba; it is not part of CI yet. To
+try the selected rules without changing templates:
+
+```
+bundle exec ruby -rlogger -S erb_lint --lint-all --show-linter-names
+```
+
+In Docker, after installing the updated bundle, run:
+
+```
+bin/compose exec app bundle install
+bin/compose exec app bundle exec ruby -rlogger -S erb_lint --lint-all --show-linter-names
+```
+
+The `-rlogger` option is needed for ERB Lint with Rails 6.1. The pilot checks
+ERB spacing, comment syntax, HTML parser errors, and a small set of RuboCop
+checks on individual ERB expressions. It includes the reader HTML templates,
+but excludes `.js.erb` and `.text.erb` files because the HTML parser can
+misinterpret their contents. Findings, including parser errors, need review;
+the existing templates are not yet clean. Avoid autocorrection during the pilot.
+
 ## Running tests with Docker
 
 Use the Docker Compose `test` profile for test Solr/Fedora and a dedicated `test` container.
