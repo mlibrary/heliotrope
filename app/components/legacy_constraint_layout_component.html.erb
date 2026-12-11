@@ -1,0 +1,21 @@
+<span class="btn-group appliedFilter constraint <%= @classes %>">
+  <span class="constraint-value btn btn-sm btn-default btn-disabled">
+    <% if @label.present? %>
+      <span class="filterName"><%= @label %></span>
+    <% end %>
+    <% if @value.present? %>
+      <%= content_tag :span, @value, class: 'filterValue', title: @value %>
+    <% end %>
+  </span>
+  <% if @remove_path.present? %>
+    <% accessible_remove_label = content_tag :span, class: 'sr-only' do
+      if @label.blank?
+        t('blacklight.search.filters.remove.value', value: @value)
+      else
+        t('blacklight.search.filters.remove.label_value', label: @label, value: @value)
+      end
+    end %>
+    <%= link_to(content_tag(:span, '', class: 'fa fa-close') + accessible_remove_label,
+                @remove_path, class: 'btn btn-default btn-sm remove', role: 'button') %>
+  <% end %>
+</span>

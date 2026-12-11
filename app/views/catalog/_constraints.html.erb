@@ -1,9 +1,22 @@
 <% if search_state.has_constraints? #query_has_constraints? %>
   <div id="appliedParams" class="clearfix constraints-container">
     <span class="constraints-label"><%= t('blacklight.search.filters.title') %></span>
-    <%= render_constraints(params) %>
+    <%= render Blacklight::ConstraintsComponent.new(
+          search_state: search_state,
+          tag: :span,
+          render_headers: false,
+          id: nil,
+          classes: nil,
+          query_constraint_component: LegacyConstraintLayoutComponent,
+          facet_constraint_component_options: { layout: LegacyConstraintLayoutComponent },
+          start_over_component: nil
+        ) %>
     <div class="float-md-right">
-      <%=link_to t('blacklight.search.start_over'), start_over_path, class: "catalog_startOverLink", id: "startOverLink" %>
+      <%
+        current_view = document_index_view_type
+        start_over_params = current_view == default_document_index_view_type ? {} : { view: current_view }
+      %>
+      <%= link_to t('blacklight.search.start_over'), search_action_path(start_over_params), class: "catalog_startOverLink", id: "startOverLink" %>
     </div>
     <div class="search-feedback">
       <p>Not finding what you are looking for? Help improve Fulcrum's search and <a target="_blank" href="https://umich.qualtrics.com/jfe/form/SV_3KSLynPij0fqrD7?publisher=<%= press.subdomain %>&search_location=catalog&url=<%= request.original_url %>">share your feedback</a>.</p>
