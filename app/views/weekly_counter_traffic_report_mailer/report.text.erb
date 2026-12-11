@@ -1,0 +1,14 @@
+Weekly COUNTER traffic
+
+Raw COUNTER event counts for Sunday through Saturday, Eastern time.
+
+<% @periods.each do |period| %>
+<%= period[:label] %> (<%= period[:start_date] %> to <%= period[:end_date] %>)
+  Requests: <%= number_with_delimiter(period[:requests]) %>
+  Investigations only: <%= number_with_delimiter(period[:investigations]) %>
+  Searches: <%= number_with_delimiter(period[:searches]) %>
+  Institution 0 requests: <%= number_with_delimiter(period[:world_requests]) %>
+
+<% end %>
+Institution 0 requests are included in the requests total. Investigations only excludes requests.
+Institution 0 investigation-only and search records were purged and are no longer recorded; historical comparisons are not directly equivalent.
