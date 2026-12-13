@@ -213,6 +213,112 @@ RSpec.describe "Cozy Sun Bear", type: :system, browser: true do
     expect(guard_result[2]).to eq(guard_result[1])
   end
 
+  it 'preserves the current location when a scroll-mode EPUB is resized' do
+    allow(Flipflop).to receive(:use_new_reader_style_wherever_possible?).and_return(true)
+
+    visit epub_path(id: file_set.id)
+    click_button 'Accept Cookies' if page.has_button?('Accept Cookies')
+    expect(page).to have_css('#reader .cozy-module-book-epub iframe', wait: 60)
+    page.driver.browser.manage.timeouts.script_timeout = 30
+
+    location = page.evaluate_async_script(<<~JS)
+      var done = arguments[0];
+      var initialLocation = reader.currentLocation();
+      if (!initialLocation || !initialLocation.start) {
+        done([null, null, null, null, null, null, null, null, 'no-initial-location']);
+        return;
+      }
+
+      var layoutKey = reader.metadata.layout || 'reflowable';
+      reader._cozyOptions[layoutKey] = Object.assign(
+        {},
+        reader._cozyOptions[layoutKey] || {},
+        { flow: 'scrolled-doc' }
+      );
+      reader.options.flow = 'scrolled-doc';
+      reader.reopen(true, initialLocation.start.cfi);
+
+      var startedAt = Date.now();
+      var before;
+      var previousWidth;
+
+      function poll() {
+        try {
+          var rendition = reader.rendition;
+          var manager = rendition && rendition.manager;
+          var currentView = manager && manager.views && manager.current();
+          var currentLocation = manager && manager.views && rendition.currentLocation();
+
+          if (
+            !before &&
+            reader.settings.flow === 'scrolled-doc' &&
+            manager &&
+            manager.name === 'scrolling' &&
+            currentView &&
+            currentView.contents &&
+            currentLocation &&
+            currentLocation.start
+          ) {
+            before = {
+              href: currentLocation.start.href,
+              cfi: currentLocation.start.cfi,
+              index: currentView.section.index
+            };
+            previousWidth = manager._stageSize.width;
+            manager.resize(previousWidth - 100, manager._stageSize.height);
+            setTimeout(poll, 50);
+            return;
+          }
+
+          if (
+            before &&
+            manager._stageSize.width !== previousWidth &&
+            currentView &&
+            currentView.contents &&
+            currentLocation &&
+            currentLocation.start
+          ) {
+            done([
+              before.href,
+              before.cfi,
+              currentLocation.start.href,
+              currentLocation.start.cfi,
+              before.index,
+              currentView.section.index,
+              previousWidth,
+              manager._stageSize.width,
+              'resized'
+            ]);
+          } else if (Date.now() - startedAt > 20000) {
+            done([
+              before && before.href,
+              before && before.cfi,
+              currentLocation && currentLocation.start && currentLocation.start.href,
+              currentLocation && currentLocation.start && currentLocation.start.cfi,
+              before && before.index,
+              currentView && currentView.section.index,
+              previousWidth,
+              manager && manager._stageSize.width,
+              before ? 'resize-timeout' : 'scroll-rendition-timeout'
+            ]);
+          } else {
+            setTimeout(poll, 50);
+          }
+        } catch (error) {
+          done([null, null, null, null, null, null, null, null, error.message]);
+        }
+      }
+
+      poll();
+    JS
+
+    expect(location[8]).to eq('resized'), "Scroll-mode resize failed: #{location.inspect}"
+    expect(location[2]).to eq(location[0]), "EPUB section changed after resize: #{location.inspect}"
+    expect(location[3]).to eq(location[1]), "EPUB CFI changed after resize: #{location.inspect}"
+    expect(location[5]).to eq(location[4]), "EPUB view changed after resize: #{location.inspect}"
+    expect(location[7]).to be < location[6], "EPUB stage did not resize: #{location.inspect}"
+  end
+
   it 'keeps the contents panel tabs fully visible at narrow widths' do
     allow(Flipflop).to receive(:use_new_reader_style_wherever_possible?).and_return(true)
 
