@@ -83,6 +83,8 @@ class IframeView {
 
 		this.iframe = document.createElement("iframe");
 		this.iframe.id = this.id;
+		this.iframe.setAttribute("allow", "fullscreen");
+		this.iframe.setAttribute("allowfullscreen", "");
 		this.iframe.scrolling = "no"; // Might need to be removed: breaks ios width calculations
 		this.iframe.style.overflow = "hidden";
 		this.iframe.seamless = "seamless";

@@ -162,7 +162,11 @@ Reader.EpubJS = Reader.extend({
       }
     }
 
-    this.settings = { flow: flow, stylesheet: this.options.injectStylesheet };
+    this.settings = {
+      flow: flow,
+      stylesheet: this.options.injectStylesheet,
+      resizeGuard: this.options.resizeGuard
+    };
     this.settings.manager = this.options.manager || 'default';
 
     if ( this.settings.flow == 'auto' || this.settings.flow == 'paginated' ) {

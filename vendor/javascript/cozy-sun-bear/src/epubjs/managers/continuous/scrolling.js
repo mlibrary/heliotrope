@@ -153,6 +153,8 @@ class ScrollingContinuousViewManager {
       target = undefined;
     }
 
+    this._lastDisplay = { section: section, target: target };
+
     var current = this.current();
 
     this.ignore = false;
@@ -340,6 +342,10 @@ class ScrollingContinuousViewManager {
   }
 
   resize(width, height){
+    if (this.settings.resizeGuard && this.settings.resizeGuard()) {
+      return;
+    }
+
     let stageSize = this.stage.size(width, height);
     if ( this.resizeTimeout ) {
       clearTimeout(this.resizeTimeout);
@@ -369,13 +375,19 @@ class ScrollingContinuousViewManager {
 
     this._bounds = this.bounds();
 
-    // if ( ! this._resizeTarget ) {
-    //   var current = this.current();
-    //   if ( current ) {
-    //     this._resizeTarget = current.section;
-    //   }
-    // }
+    const currentView = this.current();
+    const currentLocation = currentView && this.currentLocation().find((location) => {
+      return location.index === currentView.section.index;
+    });
+    const section = currentView ? currentView.section : this._lastDisplay && this._lastDisplay.section;
+    let target;
+    if (currentLocation) {
+      target = currentLocation.mapping.start;
+    } else if (!currentView && this._lastDisplay) {
+      target = this._lastDisplay.target;
+    }
 
+    this._target = null;
     this.clear();
 
     // Update for new views
@@ -384,18 +396,9 @@ class ScrollingContinuousViewManager {
 
     this.updateLayout();
 
-    // var section; var target;
-    // if ( this._current ) {
-    //   section = this._current.view.section;
-    //   target = this._current.location[0].mapping.start;
-    //   this._current = null;
-    // } else {
-    //   section = this._spine[0];
-    // }
-    // this.initializeViews(section);
-    // this.display(section, target);
-
-    // this.views.updateLayout(this.viewSettings);
+    if (section) {
+      this.display(section, target);
+    }
 
     this.emit(EVENTS.MANAGERS.RESIZED, {
       width: this._stageSize.width,
@@ -838,4 +841,3 @@ ScrollingContinuousViewManager.toString = function() { return 'continuous'; }
 EventEmitter(ScrollingContinuousViewManager.prototype);
 
 export default ScrollingContinuousViewManager;
-

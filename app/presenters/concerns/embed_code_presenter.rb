@@ -11,12 +11,20 @@ module EmbedCodePresenter
     current_ability&.platform_admin?
   end
 
-  def embed_code
+  def embed_code(fullscreen: false)
     if video? || image? || interactive_application? || interactive_map? || youtube_player_video?
-      responsive_embed_code
+      responsive_embed_code(fullscreen: fullscreen)
     elsif audio?
       audio_embed_code
     end
+  end
+
+  def epub_embed_code
+    embed_code(fullscreen: epub_fullscreen_embed?)
+  end
+
+  def epub_embed_link
+    embed_link(fullscreen: epub_fullscreen_embed?)
   end
 
   # all the styles from the relevant embed code, which we can make available as a CSS stylesheet through DownloadsController
@@ -28,8 +36,10 @@ module EmbedCodePresenter
     end
   end
 
-  def embed_link
-    embed_url(hdl: HandleNet::FULCRUM_HANDLE_PREFIX + id)
+  def embed_link(fullscreen: false)
+    options = { hdl: HandleNet::FULCRUM_HANDLE_PREFIX + id }
+    options[:fs] = '1' if fullscreen
+    embed_url(**options)
   end
 
   def embed_fulcrum_logo_title
@@ -51,14 +61,19 @@ module EmbedCodePresenter
     end
   end
 
-  def responsive_embed_code
+  def responsive_embed_code(fullscreen: false)
+    fullscreen_attributes = " allow='fullscreen' allowfullscreen='true'" if fullscreen
     <<~END
       <div style='width:#{outer_div_width}; page-break-inside:avoid; -webkit-column-break-inside:avoid; break-inside:avoid; max-width:#{embed_max_width}px; margin:auto; background-color:#000'>
         <div style='overflow:hidden; padding-bottom:#{padding_bottom}%; position:relative; height:0;'>#{embed_height_string}
-          <iframe loading='lazy' src='#{embed_link}' title='#{embed_code_title}' style='overflow:hidden; border-width:0; left:0; top:0; width:100%; height:100%; position:absolute;'#{frameborder}></iframe>
+          <iframe loading='lazy' src='#{ERB::Util.html_escape(embed_link(fullscreen: fullscreen))}' title='#{embed_code_title}' style='overflow:hidden; border-width:0; left:0; top:0; width:100%; height:100%; position:absolute;'#{fullscreen_attributes}#{frameborder}></iframe>
         </div>
       </div>
     END
+  end
+
+  def epub_fullscreen_embed?
+    video? || youtube_player_video? || interactive_map? || (image? && allow_high_res_display?)
   end
 
   # all the styles from `responsive_embed_code` which we can make available as a CSS stylesheet through DownloadsController

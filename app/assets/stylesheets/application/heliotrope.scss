@@ -2226,6 +2226,27 @@ body:has(> #epub.too) hypothesis-adder {
     grid-template-columns: 54px clamp(300px, 28vw, 400px) minmax(0, 1fr);
   }
 
+  &.webgl-panel-open {
+    grid-template-columns: 54px minmax(0, 50%) minmax(0, 1fr);
+  }
+
+  .nm--toolbar #action-webgl,
+  .nm--toolbar #action-database {
+    align-items: center;
+    justify-content: center;
+  }
+
+  .nm--toolbar .webgl-toolbar-logo {
+    display: block;
+    width: 28px;
+    height: 24px;
+    object-fit: contain;
+  }
+
+  .nm--toolbar #action-database .fa-database {
+    font-size: 1.25rem;
+  }
+
   .nm--toolbar #action-more[hidden] {
     display: none !important;
   }
@@ -2328,10 +2349,87 @@ body:has(> #epub.too) hypothesis-adder {
       min-height: 0;
       height: auto !important;
     }
+
+    .cozy-modal:has(.cozy-modal-webgl) {
+      width: 100%;
+      height: 100%;
+    }
+
+    .cozy-modal:has(.cozy-modal-webgl) .modal__container,
+    .cozy-modal-webgl {
+      width: 100% !important;
+      max-width: 100%;
+    }
+  }
+
+  .webgl-reader-panel {
+    box-sizing: border-box;
+    min-height: 100%;
+    overflow: auto;
+  }
+
+  .webgl-panel-controls {
+    display: flex;
+    justify-content: flex-end;
+    gap: .5rem;
+    padding: .5rem 0;
+  }
+
+  .webgl-panel-controls > a,
+  .webgl-panel-controls > button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 44px;
+    min-height: 44px;
+  }
+
+  .webgl-panel-controls #webgl-fullscreen-button {
+    padding: 0;
+    border: 0;
+    background: #e0e0e0;
+    color: #333;
+
+    &:hover,
+    &:active {
+      border: 0;
+      background: #e0e0e0;
+      color: #333;
+      box-shadow: none;
+    }
+
+    &:focus-visible {
+      outline: 2px solid #00afec;
+      outline-offset: -2px;
+    }
+  }
+
+  #unity-container {
+    position: relative;
+    width: 100%;
+    height: auto;
+    max-width: 100%;
+    margin-left: auto !important;
+    margin-right: auto !important;
+
+    #unity-canvas {
+      display: block;
+      width: 100%;
+      height: auto;
+      max-width: 100%;
+    }
+  }
+
+  .webgl-reader-panel .panel-info {
+    padding: 1rem 0;
   }
 
   @media screen and (max-width: 953px) {
     &.panels-open {
+      grid-template-columns: 54px 0 minmax(0, 1fr);
+    }
+
+    &.webgl-panel-open {
       grid-template-columns: 54px 0 minmax(0, 1fr);
     }
 

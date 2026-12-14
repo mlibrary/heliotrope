@@ -505,7 +505,8 @@
         set_panels_open(true);
         notesButton.classList.add('panel-open');
         notesButton.classList.remove('panel-closed');
-        if (window.matchMedia('(min-width: 954px)').matches) {
+        if (window.matchMedia('(min-width: 954px)').matches &&
+            !document.querySelector('#epub.too').hasAttribute('data-reader-resize-observed')) {
           // Only docked panels change the reading width; mobile sheets overlay it.
           setTimeout(function() {
               window.dispatchEvent(new Event('resize'));
@@ -522,7 +523,8 @@
         set_panels_open(false);
         notesButton.classList.add('panel-closed');
         notesButton.classList.remove('panel-open');
-        if (window.matchMedia('(min-width: 954px)').matches) {
+        if (window.matchMedia('(min-width: 954px)').matches &&
+            !document.querySelector('#epub.too').hasAttribute('data-reader-resize-observed')) {
           // Only docked panels change the reading width; mobile sheets overlay it.
           setTimeout(function() {
               window.dispatchEvent(new Event('resize'));

@@ -200,6 +200,10 @@ class DefaultViewManager {
 	}
 
 	resize(width, height, epubcfi){
+		if (this.settings.resizeGuard && this.settings.resizeGuard()) {
+			return;
+		}
+
 		let stageSize = this.stage.size(width, height);
 
 		// For Safari, wait for orientation to catch up

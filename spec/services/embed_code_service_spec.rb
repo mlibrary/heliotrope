@@ -42,10 +42,10 @@ RSpec.describe EmbedCodeService do
     let(:epub_embed_url) { Rails.application.routes.url_helpers.embed_url(hdl: HandleNet::FULCRUM_HANDLE_PREFIX + epub.id) }
     let(:image_embed_url) { Rails.application.routes.url_helpers.embed_url(hdl: HandleNet::FULCRUM_HANDLE_PREFIX + image.id) }
     let(:audio_embed_url) { Rails.application.routes.url_helpers.embed_url(hdl: HandleNet::FULCRUM_HANDLE_PREFIX + audio.id) }
-    let(:video_embed_url) { Rails.application.routes.url_helpers.embed_url(hdl: HandleNet::FULCRUM_HANDLE_PREFIX + video.id) }
-    let(:youtube_video_embed_url) { Rails.application.routes.url_helpers.embed_url(hdl: HandleNet::FULCRUM_HANDLE_PREFIX + youtube_video.id) }
+    let(:video_embed_url) { Rails.application.routes.url_helpers.embed_url(hdl: HandleNet::FULCRUM_HANDLE_PREFIX + video.id, fs: '1') }
+    let(:youtube_video_embed_url) { Rails.application.routes.url_helpers.embed_url(hdl: HandleNet::FULCRUM_HANDLE_PREFIX + youtube_video.id, fs: '1') }
     let(:interactive_application_embed_url) { Rails.application.routes.url_helpers.embed_url(hdl: HandleNet::FULCRUM_HANDLE_PREFIX + interactive_application.id) }
-    let(:interactive_map_embed_url) { Rails.application.routes.url_helpers.embed_url(hdl: HandleNet::FULCRUM_HANDLE_PREFIX + interactive_map.id) }
+    let(:interactive_map_embed_url) { Rails.application.routes.url_helpers.embed_url(hdl: HandleNet::FULCRUM_HANDLE_PREFIX + interactive_map.id, fs: '1') }
 
     let(:cover_embed_attributes) { "div[@data-href=\"#{cover_embed_url}\"][@data-title=\"#{cover.title.first}\"][@data-resource-type=\"image\"]" }
     let(:epub_embed_attributes) { "[@data-href=\"#{epub_embed_url}\"][@data-title=\"#{epub.title.first}\"][@data-resource-type=\"resource\"]" }
@@ -355,6 +355,7 @@ RSpec.describe EmbedCodeService do
       end
 
       context "Monograph has more than one file basename (identifier in the case of YouTube vids) matching the EPUB file references" do
+        let(:image_embed_url) { Rails.application.routes.url_helpers.embed_url(hdl: HandleNet::FULCRUM_HANDLE_PREFIX + image.id, fs: '1') }
         let(:image_same_basename) { create(:file_set, label: 'image.png') }
         let(:audio_same_basename) { create(:file_set, label: 'audio.ogg') }
         let(:video_same_basename) { create(:file_set, label: 'video.webm') }
@@ -372,6 +373,7 @@ RSpec.describe EmbedCodeService do
         let(:interactive_map_same_basename_presenter) { Hyrax::FileSetPresenter.new(SolrDocument.new(interactive_map_same_basename.to_solr), nil) }
 
         before do
+          allow(image_presenter).to receive(:allow_high_res_display?).and_return(true)
           allow(Hyrax::PresenterFactory).to receive(:build_for).with(ids: [image.id], presenter_class: Hyrax::FileSetPresenter, presenter_args: nil).and_return([image_presenter])
           allow(Hyrax::PresenterFactory).to receive(:build_for).with(ids: [audio.id], presenter_class: Hyrax::FileSetPresenter, presenter_args: nil).and_return([audio_presenter])
           allow(Hyrax::PresenterFactory).to receive(:build_for).with(ids: [video.id], presenter_class: Hyrax::FileSetPresenter, presenter_args: nil).and_return([video_presenter])
@@ -399,6 +401,10 @@ RSpec.describe EmbedCodeService do
             expect(doc.search("iframe[@src=\"#{audio_embed_url}\"]").size).to eq(2) # one is a no-local-image example
             expect(doc.search(video_embed_attributes)).to be_empty
             expect(doc.search("iframe[@src=\"#{video_embed_url}\"]").size).to eq(1)
+            expect(doc.at_css("iframe[src=\"#{video_embed_url}\"]")['allow']).to eq('fullscreen')
+            expect(doc.at_css("iframe[src=\"#{video_embed_url}\"]").attribute('allowfullscreen')).not_to be_nil
+            expect(doc.at_css("iframe[src=\"#{image_embed_url}\"]")['allow']).to eq('fullscreen')
+            expect(doc.at_css("iframe[src=\"#{audio_embed_url}\"]")['allow']).to be_nil
             expect(doc.search(youtube_video_embed_attributes)).to be_empty
             expect(doc.search("iframe[@src=\"#{youtube_video_embed_url}\"]").size).to eq(0)
             # all styles removed from additional resources (especially targeting the `display:none` needed off-Fulcrum)
@@ -448,9 +454,9 @@ RSpec.describe EmbedCodeService do
         let(:hyphen_weird_casing_interactive_map) { create(:file_set, label: 'hyphen-interactive-map.zip', resource_type: ['interactive map']) } # referenced with incorrect casing in `fake_epub_with_embeds.epub`
 
         let(:weird_case_image_embed_url) { Rails.application.routes.url_helpers.embed_url(hdl: HandleNet::FULCRUM_HANDLE_PREFIX + weird_case_image.id) }
-        let(:hyphen_video_embed_url) { Rails.application.routes.url_helpers.embed_url(hdl: HandleNet::FULCRUM_HANDLE_PREFIX + hyphen_video.id) }
+        let(:hyphen_video_embed_url) { Rails.application.routes.url_helpers.embed_url(hdl: HandleNet::FULCRUM_HANDLE_PREFIX + hyphen_video.id, fs: '1') }
         let(:hyphen_weird_casing_interactive_application_embed_url) { Rails.application.routes.url_helpers.embed_url(hdl: HandleNet::FULCRUM_HANDLE_PREFIX + hyphen_weird_casing_interactive_application.id) }
-        let(:hyphen_weird_casing_interactive_map_embed_url) { Rails.application.routes.url_helpers.embed_url(hdl: HandleNet::FULCRUM_HANDLE_PREFIX + hyphen_weird_casing_interactive_map.id) }
+        let(:hyphen_weird_casing_interactive_map_embed_url) { Rails.application.routes.url_helpers.embed_url(hdl: HandleNet::FULCRUM_HANDLE_PREFIX + hyphen_weird_casing_interactive_map.id, fs: '1') }
 
         let(:weird_case_image_embed_attributes) { "[@data-href=\"#{weird_case_image_embed_url}\"][@data-title=\"#{weird_case_image.title.first}\"][@data-resource-type=\"image\"]" }
         let(:hyphen_video_embed_attributes) { "[@data-href=\"#{hyphen_video_embed_url}\"][@data-title=\"#{hyphen_video.title.first}\"][@data-resource-type=\"video\"]" }
