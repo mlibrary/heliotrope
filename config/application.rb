@@ -171,22 +171,16 @@ module Heliotrope
         Rails.configuration.cache_classes ? require(c) : load(c)
       end
 
-      # Here we swap out some of the default actor stack, from Hyrax, located
-      # (in Hyrax itself) at app/services/default_middleware_stack.rb
-      #
-      # FIRST IN LINE
-      #
-      # Insert actor after obtaining lock so we are first in line!
-      Hyrax::CurationConcern.actor_factory.insert_after(Hyrax::Actors::OptimisticLockValidator, HeliotropeActor)
-      # Maybe register DOIs on update
-      Hyrax::CurationConcern.actor_factory.insert_after(HeliotropeActor, RegisterFileSetDoisActor)
-      # Heliotrope "importer" style CreateWithFilesActor
-      Hyrax::CurationConcern.actor_factory.insert_after(RegisterFileSetDoisActor, CreateWithImportFilesActor)
-      #
-      # LAST IN LINE
-      #
-      # Destroy FeaturedRepresentatives on delete
-      Hyrax::CurationConcern.actor_factory.insert_after(Hyrax::Actors::CleanupTrophiesActor, FeaturedRepresentativeActor)
+      # Preparation can run more than once for the same actor factory.
+      actor_factory = Hyrax::CurationConcern.actor_factory
+      [
+        [Hyrax::Actors::OptimisticLockValidator, HeliotropeActor],
+        [HeliotropeActor, RegisterFileSetDoisActor],
+        [RegisterFileSetDoisActor, CreateWithImportFilesActor],
+        [Hyrax::Actors::CleanupTrophiesActor, FeaturedRepresentativeActor]
+      ].each do |previous, actor|
+        actor_factory.insert_after(previous, actor) unless actor_factory.middlewares.any? { |middleware| middleware.klass == actor }
+      end
     end
   end
 end

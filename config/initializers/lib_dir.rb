@@ -1,6 +1,8 @@
 # frozen_string_literal: true
 
-# Add these to load path
-require_dependency 'e_pub'
-require_dependency 'webgl'
-require_dependency 'metadata_fields'
+# Metadata fields define top-level constants rather than a MetadataFields module.
+require Rails.root.join('lib', 'metadata_fields').to_s
+
+Rails.application.config.to_prepare do
+  require_dependency 'webgl'
+end
