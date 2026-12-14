@@ -51,15 +51,15 @@ export var Contents = Control.extend({
 
       this._modal = this._reader.modal({
         template: `
-${this.options.showPageList === false ? '' : `<div class="cozy-contents-toolbar button-group" aria-hidden="true">
-  <button class="cozy-control button toggled" data-toggle="contentlist">Table of Contents</button>
-  <button class="cozy-control button" data-toggle="pagelist">Page List</button>
+${this.options.showPageList === false ? '' : `<div class="cozy-contents-toolbar button-group" role="tablist" aria-label="Contents and page navigation" aria-hidden="true" inert>
+  <button id="cozy-contents-contentlist-tab" class="cozy-control button toggled" type="button" data-toggle="contentlist" role="tab" aria-selected="true" aria-controls="cozy-contents-contentlist-panel" tabindex="0">Table of Contents</button>
+  <button id="cozy-contents-pagelist-tab" class="cozy-control button" type="button" data-toggle="pagelist" role="tab" aria-selected="false" aria-controls="cozy-contents-pagelist-panel" tabindex="-1">Page List</button>
 </div>`}
 <div class="cozy-contents-main">
-  <div class="cozy-contents-contentlist">
+  <div class="cozy-contents-contentlist" id="cozy-contents-contentlist-panel" ${this.options.showPageList === false ? '' : `role="tabpanel" aria-labelledby="cozy-contents-contentlist-tab" tabindex="0"`}>
     <ul></ul>
   </div>
-  ${this.options.showPageList === false ? '' : `<div class="cozy-contents-pagelist" style="display: none">
+  ${this.options.showPageList === false ? '' : `<div class="cozy-contents-pagelist" id="cozy-contents-pagelist-panel" role="tabpanel" aria-labelledby="cozy-contents-pagelist-tab" tabindex="0" hidden>
     ${this.options.showPageListForm === false ? '' : `<form>
       <label for="cozy-contents-pagelist-pagenum">Page Number</label>
       <input type="text" size="5" id="cozy-contents-pagelist-pagenum" />
@@ -90,18 +90,17 @@ ${this.options.showPageList === false ? '' : `<div class="cozy-contents-toolbar 
       this._pageListError = this._modal.container.querySelector('.pagelist-error');
 
       if (this._toolbar) {
-        this._toolbar.addEventListener('click', (event) => {
-        if ( event.target.dataset.toggle ) {
-          var target = event.target.dataset.toggle;
-          var current = this._toolbar.querySelector('[data-toggle].toggled');
-          if ( current ) {
-            current.classList.remove('toggled');
-            this._display[current.dataset.toggle].style.display = 'none';
+        this._setupAccessibleTabs(this._toolbar, [
+          {
+            button: this._toolbar.querySelector('[data-toggle="contentlist"]'),
+            panel: this._modal._container.querySelector('#cozy-contents-contentlist-panel')
+          },
+          {
+            button: this._toolbar.querySelector('[data-toggle="pagelist"]'),
+            panel: this._modal._container.querySelector('#cozy-contents-pagelist-panel')
           }
-          event.target.classList.add('toggled');
-          this._display[event.target.dataset.toggle].style.display = 'block';
-          this._reader.updateLiveStatus(`Displaying ${event.target.innerText}`);
-        }
+        ], 'Contents and page navigation', (tab) => {
+          this._reader.updateLiveStatus(`Displaying ${tab.button.textContent}`);
         });
       }
 
@@ -166,8 +165,8 @@ ${this.options.showPageList === false ? '' : `<div class="cozy-contents-toolbar 
     this._reader.on('updateLocations', (data) => {
 
       if ( this._reader.pageList && this._toolbar ) {
-        // this._toolbar.style.display = 'flex';
         this._toolbar.setAttribute('aria-hidden', 'false');
+        this._toolbar.removeAttribute('inert');
       }
 
       if ( self._reader.pageList && self._display.pagelist ) {
@@ -184,6 +183,131 @@ ${this.options.showPageList === false ? '' : `<div class="cozy-contents-toolbar 
         }
       }
     })
+  },
+
+  _setupAccessibleTabs: function(tablist, tabs, label, onSelect) {
+    if (!tablist || tablist.dataset.accessibleTabsInitialized === 'true') {
+      return;
+    }
+
+    tabs = tabs.filter(function(tab) {
+      return tab.button && tab.panel && !tab.button.hidden &&
+        window.getComputedStyle(tab.button).display !== 'none';
+    });
+    if (!tabs.length) {
+      return;
+    }
+
+    tablist.setAttribute('role', 'tablist');
+    tablist.setAttribute('aria-label', label);
+
+    var selectedIndex = tabs.findIndex(function(tab) {
+      return tab.button.getAttribute('aria-selected') === 'true' ||
+        tab.button.classList.contains('toggled') ||
+        (!tab.panel.hidden && !tab.panel.classList.contains('hidden'));
+    });
+    if (selectedIndex < 0) {
+      selectedIndex = 0;
+    }
+    tabs.forEach(function(tab) {
+      tab.button.type = 'button';
+      tab.button.setAttribute('role', 'tab');
+      tab.panel.setAttribute('role', 'tabpanel');
+      tab.panel.setAttribute('tabindex', '0');
+      if (!tab.button.id) {
+        tab.button.id = 'reader-tab-' + tabs.indexOf(tab);
+      }
+      if (!tab.panel.id) {
+        tab.panel.id = tab.button.id + '-panel';
+      }
+      tab.button.setAttribute('aria-controls', tab.panel.id);
+      tab.panel.setAttribute('aria-labelledby', tab.button.id);
+    });
+
+    function updateOrientation() {
+      var isVertical = window.getComputedStyle(tablist).flexDirection.indexOf('column') === 0;
+      tablist.setAttribute('aria-orientation', isVertical ? 'vertical' : 'horizontal');
+    }
+
+    function updateRovingTabIndex(index) {
+      tabs.forEach(function(tab, tabIndex) {
+        tab.button.setAttribute('tabindex', tabIndex === index ? '0' : '-1');
+      });
+    }
+
+    function selectTab(index, moveFocus, notify) {
+      selectedIndex = index;
+      updateRovingTabIndex(index);
+      tabs.forEach(function(tab, tabIndex) {
+        var selected = tabIndex === index;
+        tab.button.setAttribute('aria-selected', selected ? 'true' : 'false');
+        tab.button.classList.toggle('toggled', selected);
+        tab.panel.hidden = !selected;
+        tab.panel.classList.toggle('hidden', !selected);
+      });
+      if (notify && onSelect) {
+        onSelect(tabs[index], index);
+      }
+      if (moveFocus) {
+        tabs[index].button.focus();
+      }
+    }
+
+    function focusTab(index) {
+      updateRovingTabIndex(index);
+      tabs[index].button.focus();
+    }
+
+    function tabIndexFromTarget(target) {
+      var element = target && (target.nodeType === 1 ? target : target.parentElement);
+      var tab = element && element.closest('[role="tab"]');
+      return tab && tablist.contains(tab) ? tabs.findIndex(function(item) {
+        return item.button === tab;
+      }) : -1;
+    }
+
+    tablist.addEventListener('click', function(event) {
+      var index = tabIndexFromTarget(event.target);
+      if (index >= 0) {
+        event.preventDefault();
+        selectTab(index, true, true);
+      }
+    });
+
+    tablist.addEventListener('keydown', function(event) {
+      var index = tabIndexFromTarget(event.target);
+      if (index < 0) {
+        return;
+      }
+
+      var isVertical = window.getComputedStyle(tablist).flexDirection.indexOf('column') === 0;
+      var targetIndex = null;
+      if (event.key === (isVertical ? 'ArrowUp' : 'ArrowLeft')) {
+        targetIndex = (index + tabs.length - 1) % tabs.length;
+      } else if (event.key === (isVertical ? 'ArrowDown' : 'ArrowRight')) {
+        targetIndex = (index + 1) % tabs.length;
+      } else if (event.key === 'Home') {
+        targetIndex = 0;
+      } else if (event.key === 'End') {
+        targetIndex = tabs.length - 1;
+      }
+
+      if (targetIndex !== null) {
+        event.preventDefault();
+        focusTab(targetIndex);
+      }
+    });
+
+    tablist.addEventListener('focusout', function(event) {
+      if (!event.relatedTarget || event.relatedTarget.nodeType !== 1 || !tablist.contains(event.relatedTarget)) {
+        updateRovingTabIndex(selectedIndex);
+      }
+    });
+
+    updateOrientation();
+    window.addEventListener('resize', updateOrientation);
+    tablist.dataset.accessibleTabsInitialized = 'true';
+    selectTab(selectedIndex, false, false);
   },
 
   _createOption(chapter, tabindex, parent) {

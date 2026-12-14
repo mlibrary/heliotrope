@@ -196,6 +196,47 @@ RSpec.describe "PDF Ebook Reader", type: :system, browser: true do
       expect(layout[2]).to be(true), layout.inspect
     end
 
+    it 'exposes PDF contents navigation as accessible tabs' do
+      visit epub_path(id: file_set.id)
+      page.driver.browser.execute_cdp(
+        'Emulation.setDeviceMetricsOverride',
+        width: 375,
+        height: 640,
+        deviceScaleFactor: 1,
+        mobile: false
+      )
+
+      expect(page).to have_css('#cozy-search-string', visible: :all)
+      within_frame('pdf-viewer-iframe') do
+        expect(page).to have_css('#outlinesView a', visible: :all)
+      end
+      find('#sidebarToggle').click
+
+      expect(page).to have_css('#outlineView a')
+      expect(page).to have_css('#toolbarSidebar .splitToolbarButton[role="tablist"][aria-label="Contents views"][aria-orientation="vertical"]')
+      expect(page).to have_css('#viewOutline[role="tab"][aria-selected="true"][tabindex="0"][aria-controls="outlineView"]', visible: :all)
+      expect(page).to have_css('#viewThumbnail[role="tab"][aria-selected="false"][tabindex="-1"][aria-controls="thumbnailView"]', visible: :all)
+      expect(page).to have_css('#outlineView[role="tabpanel"][aria-labelledby="viewOutline"]', visible: :all)
+      expect(page).to have_css('#thumbnailView[role="tabpanel"][aria-labelledby="viewThumbnail"][hidden]', visible: :all)
+      expect(page).not_to have_css('#viewAttachments[role="tab"]', visible: :all)
+
+      page.execute_script(<<~JS)
+        document.querySelector('#viewOutline').focus();
+        document.querySelector('#viewOutline').dispatchEvent(
+          new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true })
+        );
+      JS
+      expect(page.evaluate_script('document.activeElement.id')).to eq('viewThumbnail')
+      expect(page).to have_css('#viewOutline[aria-selected="true"]', visible: :all)
+      expect(page).to have_css('#viewThumbnail[aria-selected="false"][tabindex="0"]', visible: :all)
+
+      find('#viewThumbnail').send_keys(:space)
+      expect(page).to have_css('#viewThumbnail[aria-selected="true"][tabindex="0"]', visible: :all)
+      expect(page).to have_css('#viewOutline[aria-selected="false"][tabindex="-1"]', visible: :all)
+      expect(page).to have_css('#thumbnailView[role="tabpanel"][aria-labelledby="viewThumbnail"]', visible: :all)
+      expect(page).to have_css('#outlineView[hidden]', visible: :all)
+    end
+
     # Prevents page submissions before PDF locations are ready.
     it 'keeps Go to page available but disabled while PDF locations load' do
       browser = page.driver.browser
@@ -587,7 +628,13 @@ RSpec.describe "PDF Ebook Reader", type: :system, browser: true do
 
     it 'keeps primary controls visible and puts only overflowing tools in a compact More popout' do
       visit epub_path(id: file_set.id)
-      page.driver.browser.manage.window.resize_to(1200, 500)
+      page.driver.browser.execute_cdp(
+        'Emulation.setDeviceMetricsOverride',
+        width: 1200,
+        height: 357,
+        deviceScaleFactor: 1,
+        mobile: false
+      )
 
       expect(page).to have_css('#action-more', visible: true)
       expect(page).to have_css('.nm--toolbar [data-toolbar-pinned="contents"]', visible: :all)
@@ -649,7 +696,13 @@ RSpec.describe "PDF Ebook Reader", type: :system, browser: true do
       page.execute_script("document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }))")
       expect(page).to have_css('#action-more[aria-expanded="false"]')
 
-      page.driver.browser.manage.window.resize_to(1200, 800)
+      page.driver.browser.execute_cdp(
+        'Emulation.setDeviceMetricsOverride',
+        width: 1200,
+        height: 800,
+        deviceScaleFactor: 1,
+        mobile: false
+      )
       expect(page).to have_css('.nm--toolbar #action-info', visible: :all)
       expect(page.evaluate_script("getComputedStyle(document.querySelector('#action-more')).display")).to eq('none')
 
@@ -690,7 +743,8 @@ RSpec.describe "PDF Ebook Reader", type: :system, browser: true do
         })()
       JS
 
-      expect(preferences_widths[1]).to be <= preferences_widths[0]
+      # Tolerate floating-point noise from getBoundingClientRect without masking visible overflow.
+      expect(preferences_widths[1]).to be <= preferences_widths[0] + 0.01
       expect(preferences_widths[2]).to eq('0px')
     end
 
@@ -789,7 +843,13 @@ RSpec.describe "PDF Ebook Reader", type: :system, browser: true do
 
     it 'keeps social sharing links compact on wider screens' do
       visit epub_path(id: file_set.id)
-      page.driver.browser.manage.window.resize_to(1440, 900)
+      page.driver.browser.execute_cdp(
+        'Emulation.setDeviceMetricsOverride',
+        width: 1440,
+        height: 900,
+        deviceScaleFactor: 1,
+        mobile: false
+      )
 
       find('.nm--toolbar .cozy-social-share').click
       modal_width = page.evaluate_script("document.querySelector('#reader .cozy-modal-social-share').getBoundingClientRect().width")
@@ -799,7 +859,14 @@ RSpec.describe "PDF Ebook Reader", type: :system, browser: true do
 
     it 'keeps mobile search results available in the compact navigator' do
       visit epub_path(id: file_set.id)
-      page.driver.browser.manage.window.resize_to(390, 844)
+      expect(page).to have_css('#cozy-search-string', visible: :all)
+      page.driver.browser.execute_cdp(
+        'Emulation.setDeviceMetricsOverride',
+        width: 390,
+        height: 844,
+        deviceScaleFactor: 1,
+        mobile: false
+      )
       expect(page.evaluate_script("getComputedStyle(document.querySelector('#reader')).gridColumnStart")).to eq('3')
       expect(page.evaluate_script("document.querySelector('#reader').getBoundingClientRect().width")).to be > 0
       status_font_sizes = page.evaluate_script("Array.from(document.querySelectorAll('.cozy-navigator-range__status')).map(function(status) { return getComputedStyle(status).fontSize })")
@@ -807,6 +874,7 @@ RSpec.describe "PDF Ebook Reader", type: :system, browser: true do
       expect(status_font_sizes).to all(eq('12px'))
 
       find('[data-toolbar-pinned="search"]').click
+      expect(page).to have_field('Search in this text')
       fill_in 'Search in this text', with: 'ipsum'
       find('.cozy-search button[type="submit"]').click
       expect(page).to have_css('a.search-result', text: /ipsum/i)
