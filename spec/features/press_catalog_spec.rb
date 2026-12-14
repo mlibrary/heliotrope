@@ -29,6 +29,8 @@ describe 'Press Catalog' do
       end
 
       it 'visits the catalog page for a press' do
+        allow(Deprecation).to receive(:warn).and_call_original
+
         # The catalog for a certain press
         visit "/#{umich.subdomain}"
         expect(page).to_not have_content("Your search has returned")
@@ -77,6 +79,7 @@ describe 'Press Catalog' do
         # thumbnail link
         expect(page).to have_selector("img[alt='']")
         expect(page).to have_link('', href: monograph_catalog_path(red, locale: 'en'))
+        expect(Deprecation).not_to have_received(:warn).with(anything, /Calling render_document_index without documents/)
       end
 
       it 'visits the catalog page for a press with the press name capitalized' do

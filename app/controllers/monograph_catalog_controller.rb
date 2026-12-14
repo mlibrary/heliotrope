@@ -15,7 +15,7 @@ class MonographCatalogController < ApplicationCatalogController
   configure_blacklight do |config| # rubocop:disable Metrics/BlockLength
     config.search_builder_class = MonographSearchBuilder
     config.index.partials = %i[thumbnail index_header index]
-    config.view.gallery.partials = %i[index]
+    config.view.gallery!.partials = %i[index]
 
     config.default_per_page = 20
     config.add_sort_field 'relevance', sort: "score desc, monograph_position_isi asc", label: "First Appearance"

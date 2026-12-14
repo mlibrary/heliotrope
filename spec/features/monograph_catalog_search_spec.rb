@@ -63,6 +63,8 @@ describe 'Monograph Catalog Search' do
   end
 
   it 'searches the monograph catalog page' do
+    allow(Deprecation).to receive(:warn).and_call_original
+
     visit monograph_catalog_path(monograph.id)
 
     expect(page).to_not have_content("Your search has returned")
@@ -131,5 +133,6 @@ describe 'Monograph Catalog Search' do
     expect(page).to have_selector(".documents-gallery .document .thumbnail .caption")
     expect(page).to have_content("Unruly Puddles")
     expect(page).to_not have_content("Your search has returned")
+    expect(Deprecation).not_to have_received(:warn).with(anything, /Calling render_document_index without documents/)
   end
 end

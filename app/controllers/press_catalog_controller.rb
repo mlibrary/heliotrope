@@ -15,7 +15,7 @@ class PressCatalogController < ApplicationCatalogController
   configure_blacklight do |config|
     config.search_builder_class = PressSearchBuilder
     config.index.partials = %i[index]
-    config.view.gallery.partials = %i[index]
+    config.view.gallery!.partials = %i[index]
   end
 
 
