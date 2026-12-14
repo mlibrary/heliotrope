@@ -1,0 +1,30 @@
+<h1>Weekly COUNTER traffic</h1>
+<p>Raw COUNTER event counts for Sunday through Saturday, Eastern time.</p>
+
+<table style="border-collapse: collapse; text-align: right;">
+  <thead>
+    <tr>
+      <th scope="col" style="padding: 8px; text-align: left;">Period</th>
+      <th scope="col" style="padding: 8px; text-align: left;">Dates</th>
+      <th scope="col" style="padding: 8px;">Requests</th>
+      <th scope="col" style="padding: 8px;">Investigations only</th>
+      <th scope="col" style="padding: 8px;">Searches</th>
+      <th scope="col" style="padding: 8px;">Institution 0 requests</th>
+    </tr>
+  </thead>
+  <tbody>
+    <% @periods.each_with_index do |period, index| %>
+      <tr style="<%= index.zero? ? 'background-color: #e8f1f8; font-weight: bold;' : '' %>">
+        <th scope="row" style="padding: 8px; text-align: left;"><%= period[:label] %></th>
+        <td style="padding: 8px; text-align: left;"><%= period[:start_date] %> to <%= period[:end_date] %></td>
+        <td style="padding: 8px;"><%= number_with_delimiter(period[:requests]) %></td>
+        <td style="padding: 8px;"><%= number_with_delimiter(period[:investigations]) %></td>
+        <td style="padding: 8px;"><%= number_with_delimiter(period[:searches]) %></td>
+        <td style="padding: 8px;"><%= number_with_delimiter(period[:world_requests]) %></td>
+      </tr>
+    <% end %>
+  </tbody>
+</table>
+
+<p>Institution 0 requests are included in the requests total. Investigations only excludes requests.</p>
+<p>Institution 0 investigation-only and search records were purged and are no longer recorded; historical comparisons are not directly equivalent.</p>
