@@ -8,7 +8,7 @@
     </h3>
     <%= form_tag catalog_url, method: :get, class: "search-form panel-body" do %>
       <fieldset>
-        <%= render_hash_as_hidden_fields(search_state.params_for_search.except(:q, :search_field, :qt, :page, :utf8, :partial)) %>
+        <%= render Blacklight::HiddenSearchStateComponent.new(params: search_state.params_for_search.except(:q, :search_field, :qt, :page, :utf8, :partial)) %>
         <div class="input-group">
           <%= label_tag :resources_search, search_label, class: "sr-only" %>
           <%= text_field_tag(:q, params[:q], class: "q search-query form-control", id: "resources_search",

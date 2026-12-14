@@ -12,7 +12,7 @@
 <% end %>
 <%= form_tag catalog_url, method: :get, class: "search-form navbar-left navbar-form" do %>
   <fieldset>
-    <%= render_hash_as_hidden_fields(search_state.params_for_search.except(:q, :search_field, :qt, :page, :utf8, :partial)) %>
+    <%= render Blacklight::HiddenSearchStateComponent.new(params: search_state.params_for_search.except(:q, :search_field, :qt, :page, :utf8, :partial)) %>
     <div class="input-group">
       <%= label_tag :catalog_search, search_label, class: "sr-only" %>
       <% if press_presenter.present? %>
