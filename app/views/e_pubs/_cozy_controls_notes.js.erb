@@ -516,7 +516,7 @@
     } // end open_panel
 
     // close panel function
-    var close_panel = function() {
+    var close_panel = function(restoreFocus) {
       const notesPanel = document.querySelector('#modal-notes');
       const notesButton = document.querySelector('#action-notes');
         notesPanel.setAttribute("aria-hidden", "true");
@@ -530,5 +530,43 @@
               window.dispatchEvent(new Event('resize'));
           }, 0);
         }
-        notesButton.focus();
+        if (restoreFocus !== false) {
+          notesButton.focus();
+        }
     }
+
+    // Keep the custom Notes panel in sync with Cozy's modal exclusivity behavior.
+    var pdecOverlayObserver = new MutationObserver(function(mutations) {
+      var openedOverlay;
+      mutations.forEach(function(mutation) {
+        var target = mutation.target;
+        if (mutation.attributeName === 'aria-hidden' &&
+            target.getAttribute('aria-hidden') === 'false' &&
+            target.matches('.cozy-modal, .nm--panels > [aria-hidden]')) {
+          openedOverlay = target;
+        }
+      });
+
+      if (!openedOverlay) {
+        return;
+      }
+
+      document.querySelectorAll('.cozy-modal[aria-hidden="false"], .nm--panels > [aria-hidden="false"]').forEach(function(overlay) {
+        if (overlay === openedOverlay) {
+          return;
+        }
+        if (overlay.id === 'modal-notes') {
+          close_panel(false);
+          return;
+        }
+        var closeButton = overlay.querySelector('button[data-modal-close], button.modal__close');
+        if (closeButton) {
+          closeButton.click();
+        }
+      });
+    });
+    pdecOverlayObserver.observe(document.body, {
+      subtree: true,
+      attributes: true,
+      attributeFilter: ['aria-hidden']
+    });
