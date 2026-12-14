@@ -3,6 +3,28 @@
 module FacetsHelper # rubocop:disable Metrics/ModuleLength
   include Blacklight::FacetsHelperBehavior
 
+  # Pairs of [facet field config, display facet] for the fields present in the Solr response.
+  # Replaces the deprecated Blacklight facets_from_request.
+  def facet_displays_for(fields, response)
+    fields.filter_map do |field|
+      field_config = blacklight_config.facet_configuration_for_field(field)
+      display_facet = response.aggregations[field_config.field]
+      [field_config, display_facet] if display_facet
+    end
+  end
+
+  # Replaces the deprecated Blacklight has_facet_values?
+  def facet_values_present?(fields, response)
+    facet_displays_for(fields, response).any? do |field_config, display_facet|
+      display_facet.items.present? && should_render_field?(field_config, display_facet)
+    end
+  end
+
+  # Facets use the catalogs' own list component unless the facet configures a specific one.
+  def facet_component_class(field_config)
+    field_config.component.is_a?(Class) ? field_config.component : CatalogFacetFieldListComponent
+  end
+
   def facet_pagination_sort_index_label(facet_field)
     case facet_field.key
     when 'search_year_sim'

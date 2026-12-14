@@ -36,7 +36,7 @@ class AdminCatalogController < ApplicationCatalogController
                            show: false
     # Keyword → metadata_name: 'keyword', object: :universal
     config.add_facet_field solr_name('keyword', :facetable), label: 'Keyword', group: 'Universal', limit: 5,
-                           more_limit: 1000, url_method: :facet_url_helper, partial: 'case_insensitive_sort_facet'
+                           more_limit: 1000, url_method: :facet_url_helper, component: CaseInsensitiveSortFacetComponent
     # Published? → metadata_name: 'visibility', object: :universal
     config.add_facet_field 'visibility_ssi', label: 'Published?', group: 'Universal', url_method: :facet_url_helper
     # Subdomain — not in METADATA_FIELDS but press/monograph-level concept

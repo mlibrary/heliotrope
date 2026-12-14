@@ -17,9 +17,7 @@ module Blacklight
       end
 
       def render?
-        Deprecation.silence(Blacklight::FacetsHelperBehavior) do
-          helpers.has_facet_values?(@fields, @response)
-        end
+        helpers.facet_values_present?(@fields, @response)
       end
     end
   end
