@@ -22,11 +22,10 @@ class HeliotropeActor < Hyrax::Actors::AbstractActor
 
   private
 
-    # :heliotrope_actor callback define in config/initializers/hyrax_callbacks.rb
     def heliotrope_actor(temporal, action, env)
-      Hyrax.config.callback.run(:heliotrope_actor, temporal, action, env.curation_concern, env.user) if temporal == :before
+      Rails.logger.info "callback #{temporal} heliotrope actor #{action} #{env.curation_concern} #{env.user}" if temporal == :before
       Rails.logger.info "heliotrope actor #{temporal} #{action} #{env.attributes}"
-      Hyrax.config.callback.run(:heliotrope_actor, temporal, action, env.curation_concern, env.user) if temporal == :after
+      Rails.logger.info "callback #{temporal} heliotrope actor #{action} #{env.curation_concern} #{env.user}" if temporal == :after
       true
     end
 end

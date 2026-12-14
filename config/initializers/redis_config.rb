@@ -1,31 +1,17 @@
 # frozen_string_literal: true
 
+require 'redis'
+require Rails.root.join('lib', 'heliotrope', 'redis_namespace')
+
+config = YAML.safe_load(ERB.new(IO.read(Rails.root.join('config', 'redis.yml'))).result)[Rails.env].with_indifferent_access
+Hyrax.config.redis_connection = Heliotrope::RedisNamespace.new(Hyrax.config.redis_namespace,
+                                                               redis: Redis.new(config.merge(thread_safe: true)))
+
 if defined?(PhusionPassenger)
   PhusionPassenger.on_event(:starting_worker_process) do |forked|
-    # We're in smart spawning mode.
     if forked
-      # Re-establish redis connection
-      require 'redis'
-      config = YAML.safe_load(ERB.new(IO.read(Rails.root.join('config', 'redis.yml'))).result)[Rails.env].with_indifferent_access
-
-      # The important two lines
-      Redis.current.disconnect!
-      Redis.current = begin
-                        Redis.new(config.merge(thread_safe: true))
-                      rescue StandardError
-                        nil
-                      end
-      Resque.redis = Redis.current
-      Resque.redis.namespace = "#{Hyrax.config.redis_namespace}:#{Rails.env}"
-      Resque.redis&.client&.reconnect
+      Hyrax.config.redis_connection.redis.disconnect!
+      Resque.redis.reconnect
     end
   end
-else
-  config = YAML.safe_load(ERB.new(IO.read(Rails.root.join('config', 'redis.yml'))).result)[Rails.env].with_indifferent_access
-  require 'redis'
-  Redis.current = begin
-                    Redis.new(config.merge(thread_safe: true))
-                  rescue StandardError
-                    nil
-                  end
 end

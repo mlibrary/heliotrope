@@ -12,6 +12,37 @@ RSpec.describe Hyrax::Actors::FileSetActor do
       actor.create_metadata
     end
 
+    describe '#attach_to_work' do
+      let(:members) { [] }
+      let(:work) { instance_double(Monograph, id: 'work-id', new_record?: true, visibility: 'open', ordered_members: members) }
+
+      it 'publishes both attachment events after saving, inside the lock' do
+        file_set
+        locked = false
+        expect(actor).to receive(:acquire_lock_for).with('work-id') do |&block|
+          locked = true
+          block.call
+        ensure
+          locked = false
+        end
+        expect(work).to receive(:save).ordered
+        expect(FileSetAttachedEventJob).to receive(:perform_later).with(file_set, user).once
+        expect(ContentUpdateEventJob).to receive(:perform_later).with(file_set, user).once
+        expect(Hyrax.publisher).to receive(:publish).with('file.set.attached', file_set: file_set, user: user).ordered.and_wrap_original do |method, *args, **kwargs|
+          expect(locked).to be true
+          method.call(*args, **kwargs)
+        end
+        expect(Hyrax.publisher).to receive(:publish).with('object.metadata.updated', object: file_set, user: user).ordered.and_wrap_original do |method, *args, **kwargs|
+          expect(locked).to be true
+          method.call(*args, **kwargs)
+        end
+
+        actor.attach_to_work(work)
+
+        expect(members).to eq([file_set])
+      end
+    end
+
     # https://tools.lib.umich.edu/jira/browse/HELIO-2196
     it 'does not set creator to [user.user_key] where user is depositor' do
       expect(file_set.creator).to be_empty

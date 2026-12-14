@@ -18,7 +18,8 @@ Hyrax::Actors::OrderedMembersActor.class_eval do
         work.ordered_members = work.ordered_members.to_a + ordered_members
         work.save
         ordered_members.each do |file_set|
-          Hyrax.config.callback.run(:after_create_fileset, file_set, user)
+          Hyrax.publisher.publish('file.set.attached', file_set: file_set, user: user)
+          Hyrax.publisher.publish('object.metadata.updated', object: file_set, user: user)
         end
       end
     end
