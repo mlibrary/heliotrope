@@ -2230,6 +2230,17 @@ body:has(> #epub.too) hypothesis-adder {
     grid-template-columns: 54px minmax(0, 50%) minmax(0, 1fr);
   }
 
+  .nm--toolbar > :has(> #action-help) {
+    position: absolute;
+    bottom: 0;
+    left: 0;
+    right: 0;
+  }
+
+  .nm--toolbar .cozy-citation {
+    transform: translateY(-12px);
+  }
+
   .nm--toolbar #action-webgl,
   .nm--toolbar #action-database {
     align-items: center;
@@ -2786,7 +2797,7 @@ body:has(> #epub.too) hypothesis-adder {
   .cozy-modal-social-share .cozy-social-share-links a:focus,
   .cozy-modal-social-share .cozy-social-share-links a:hover {
     background: #f1f3f5;
-    text-decoration: underline;
+    text-decoration: none;
   }
 
   .cozy-module-book {

@@ -149,6 +149,7 @@ RSpec.describe "PDF Ebook Reader", type: :system, browser: true do
   context 'with the new reader layout' do
     before { allow(Flipflop).to receive(:use_new_reader_style_wherever_possible?).and_return(true) }
 
+    it_behaves_like 'new reader toolbar interactions'
     it_behaves_like 'public OA monograph with pdf_ebook'
 
     it 'keeps modal close controls black on narrow screens' do
@@ -197,7 +198,12 @@ RSpec.describe "PDF Ebook Reader", type: :system, browser: true do
         'form.cozy-page-list-form[role="navigation"][aria-label="Go to page number"]',
         visible: :all
       )
-      expect(page).to have_css('.cozy-pagination-controls > .cozy-control-page-navigation', visible: :all)
+      expect(page).to have_css(
+        '.cozy-panel-right > .cozy-control[aria-hidden="false"] form.cozy-page-list-form',
+        wait: 60,
+        visible: :all
+      )
+      expect(page).to have_css('.cozy-panel-right > .cozy-control-page-navigation', visible: :all)
       expect(page).to have_css(
         'div[role="navigation"][aria-label="Page forward and backward"] > .cozy-control-previous',
         visible: :all
@@ -207,17 +213,18 @@ RSpec.describe "PDF Ebook Reader", type: :system, browser: true do
         visible: :all
       )
       expect(page).to have_css(
-        '.cozy-preferences-controls > .cozy-control[role="region"][aria-label="Text settings"] .cozy-preferences',
+        '.cozy-panel-right > .cozy-control[role="region"][aria-label="Text settings"] .cozy-preferences',
         visible: :all
       )
+      expect(page).not_to have_css('.cozy-pagination-controls, .cozy-preferences-controls')
       expect(page).to have_css(
         '#reader[role="region"][aria-label="PDF reader"] #pdfLoadingProgressBar[role="status"][aria-live="polite"]',
         visible: :all
       )
 
-      if page.has_css?('.cozy-citation')
+      if page.has_css?('.nm--toolbar .cozy-citation')
         expect(page).to have_css(
-          '.cozy-preferences-controls > .cozy-control[role="region"][aria-label="Citation tool"] .cozy-citation',
+          '.nm--toolbar > .cozy-control[role="region"][aria-label="Citation tool"] .cozy-citation',
           visible: :all
         )
       end
@@ -235,7 +242,7 @@ RSpec.describe "PDF Ebook Reader", type: :system, browser: true do
       expect(page).to have_css('#cozy-page-list-pagenum[placeholder="page number"]', visible: :all)
     end
 
-    it 'keeps PDF Cite last and centered at narrow widths' do
+    it 'stacks the PDF navigator above one row of controls at 320px' do
       visit epub_path(id: file_set.id)
       page.driver.browser.execute_cdp(
         'Emulation.setDeviceMetricsOverride',
@@ -244,36 +251,27 @@ RSpec.describe "PDF Ebook Reader", type: :system, browser: true do
         deviceScaleFactor: 1,
         mobile: false
       )
-      page.execute_script(<<~JS)
-        var row = document.querySelector('#reader .cozy-panel-navigator > .cozy-panel-right');
-        if (!row.querySelector('button.cozy-citation')) {
-          var control = document.createElement('div');
-          control.className = 'cozy-control';
-          control.innerHTML = '<button class="button--sm cozy-citation">Cite</button>';
-          row.querySelector('.cozy-preferences-controls').appendChild(control);
-        }
-      JS
 
       layout = page.evaluate_script(<<~JS)
         (function() {
           var row = document.querySelector('#reader .cozy-panel-navigator > .cozy-panel-right');
           var rotate = document.querySelector('#pageRotateCw');
-          var preferences = document.querySelector('#reader button.cozy-preferences');
-          var citation = document.querySelector('#reader button.cozy-citation');
-          var citationRect = citation.getBoundingClientRect();
-          var range = document.createRange();
-          range.selectNodeContents(citation);
-          var textRect = range.getBoundingClientRect();
+          var navigator = document.querySelector('#reader .cozy-control-navigator');
+          var rowRect = row.getBoundingClientRect();
+          var navigatorRect = navigator.getBoundingClientRect();
+          var tops = Array.from(row.children).map(function(control) {
+            return control.getBoundingClientRect().top;
+          });
           return [
             getComputedStyle(rotate).marginLeft,
             getComputedStyle(rotate).marginRight,
-            range.getClientRects().length,
-            Math.abs((textRect.left + textRect.width / 2) - (citationRect.left + citationRect.width / 2)),
-            Math.abs((textRect.top + textRect.height / 2) - (citationRect.top + citationRect.height / 2)),
-            Boolean(preferences.compareDocumentPosition(citation) & Node.DOCUMENT_POSITION_FOLLOWING),
-            getComputedStyle(row).alignItems,
-            Array.from(row.children).map(function(control) { return getComputedStyle(control).alignItems }),
-            Array.from(row.querySelectorAll('.cozy-pagination-controls button, .cozy-pagination-controls a, .cozy-preferences-controls button, .cozy-preferences-controls a')).map(function(button) {
+            getComputedStyle(document.querySelector('#reader .cozy-panel-navigator')).flexDirection,
+            navigatorRect.bottom <= rowRect.top,
+            getComputedStyle(row).flexWrap,
+            Math.max.apply(null, tops) - Math.min.apply(null, tops),
+            rowRect.right <= document.documentElement.clientWidth + 1,
+            document.querySelectorAll('.cozy-pagination-controls, .cozy-preferences-controls').length,
+            Array.from(row.querySelectorAll('button, a')).map(function(button) {
               return getComputedStyle(button).alignItems;
             })
           ];
@@ -282,12 +280,9 @@ RSpec.describe "PDF Ebook Reader", type: :system, browser: true do
 
       expect(layout[0]).to eq('0px'), layout.inspect
       expect(layout[1]).to eq('0px')
-      expect(layout[2]).to eq(1)
-      expect(layout[3]).to be < 1
-      expect(layout[4]).to be < 1
-      expect(layout[5]).to be(true)
-      expect(layout[6]).to eq('center')
-      expect(layout[7]).to all(eq('center'))
+      expect(layout[2..4]).to eq(['column', true, 'nowrap'])
+      expect(layout[5]).to be <= 2
+      expect(layout[6..7]).to eq([true, 0])
       expect(layout[8]).to all(eq('center'))
 
       icon_sizes = page.evaluate_script(<<~JS)
@@ -361,61 +356,25 @@ RSpec.describe "PDF Ebook Reader", type: :system, browser: true do
       expect(icon_sizes.max - icon_sizes.min).to be < 1, arrow_row[4].inspect
       expect(arrow_row[5]).to eq('rgba(0, 0, 0, 0)')
 
-      page.execute_script("document.querySelector('.cozy-module-bottom').style.cssText = 'width: 870px; flex: 0 0 870px'")
-      medium_layout = page.evaluate_script(<<~JS)
-        (function() {
-          var pagination = document.querySelector('.cozy-pagination-controls');
-          var preferences = document.querySelector('.cozy-preferences-controls');
-          var pageList = pagination.querySelector('.cozy-control:has(form.cozy-page-list-form)');
-          pageList.style.setProperty('display', 'flex', 'important');
-          pageList.style.visibility = 'visible';
-          return [
-            Array.from(pagination.children).map(function(control) { return control.getBoundingClientRect().top }),
-            preferences.getBoundingClientRect().top,
-            pagination.getBoundingClientRect().top
-          ];
-        })()
-      JS
-      expect(medium_layout[0].max - medium_layout[0].min).to be < 4
-      expect(medium_layout[1]).to be > medium_layout[2]
-
-      narrow_layouts = page.evaluate_script(<<~JS)
-        [815, 832].map(function(width) {
+      widths = page.evaluate_script(<<~JS)
+        [761, 815, 832, 870, 1440].map(function(width) {
           document.querySelector('.cozy-module-bottom').style.cssText = 'width: ' + width + 'px; flex: 0 0 ' + width + 'px';
-          var pagination = document.querySelector('.cozy-pagination-controls');
-          var preferences = document.querySelector('.cozy-preferences-controls');
-          var tops = Array.from(pagination.children).map(function(control) { return control.getBoundingClientRect().top });
+          var row = document.querySelector('#reader .cozy-panel-right');
+          var rect = row.getBoundingClientRect();
+          var tops = Array.from(row.children).map(function(control) { return control.getBoundingClientRect().top });
           return [
             Math.max.apply(null, tops) - Math.min.apply(null, tops),
-            preferences.getBoundingClientRect().top - pagination.getBoundingClientRect().top
+            rect.right <= document.querySelector('.cozy-module-bottom').getBoundingClientRect().right + 1
           ];
         })
       JS
-      expect(narrow_layouts.map(&:first)).to all(be < 4)
-      expect(narrow_layouts.map { |layout| layout[1] }).to all(be > 0)
-
-      page.execute_script("document.querySelector('.cozy-module-bottom').style.cssText = 'width: 1440px; flex: 0 0 1440px'")
-      expect(page.evaluate_script(<<~JS)).to be(true)
-        (function() {
-          var pagination = document.querySelector('.cozy-pagination-controls').getBoundingClientRect();
-          var preferences = document.querySelector('.cozy-preferences-controls').getBoundingClientRect();
-          return pagination.top === preferences.top;
-        })()
-      JS
+      expect(widths.map(&:first)).to all(be <= 2)
+      expect(widths.map(&:last)).to all(be(true))
     end
 
-    it 'reserves page form space and keeps stacked controls within the row' do
+    it 'reserves page form space and keeps all right controls within one row' do
       visit epub_path(id: file_set.id)
       page.driver.browser.manage.window.resize_to(320, 800)
-      page.execute_script(<<~JS)
-        var row = document.querySelector('#reader .cozy-panel-navigator > .cozy-panel-right');
-        if (!row.querySelector('button.cozy-citation')) {
-          var control = document.createElement('div');
-          control.className = 'cozy-control';
-          control.innerHTML = '<button class="button--sm cozy-citation">Cite</button>';
-          row.querySelector('.cozy-preferences-controls').appendChild(control);
-        }
-      JS
 
       layout = page.evaluate_script(<<~JS)
         (function() {
@@ -424,16 +383,15 @@ RSpec.describe "PDF Ebook Reader", type: :system, browser: true do
           var form = row.querySelector('form.cozy-page-list-form');
           var formRect = form.getBoundingClientRect();
           var formControl = form.parentElement;
-          var otherControls = Array.from(row.querySelectorAll(
-            '.cozy-pagination-controls > .cozy-control, .cozy-preferences-controls > .cozy-control'
-          )).filter(function(control) {
+          var otherControls = Array.from(row.children).filter(function(control) {
             return control !== formControl && control.getBoundingClientRect().width > 0;
           });
           var otherWidths = otherControls.map(function(control) {
             return control.getBoundingClientRect().width;
           });
-          var citation = row.querySelector('button.cozy-citation');
-          var citationRect = citation && citation.getBoundingClientRect();
+          var tops = Array.from(row.children).map(function(control) {
+            return control.getBoundingClientRect().top;
+          });
           var visibleRects = otherControls.map(function(control) {
             var rect = control.getBoundingClientRect();
             return [rect.left, rect.width];
@@ -455,22 +413,21 @@ RSpec.describe "PDF Ebook Reader", type: :system, browser: true do
             formRect.width,
             otherWidths,
             maxShift,
-            citation ? citationRect.right <= rowRect.right + 1 : null,
-            citation ? getComputedStyle(citation).marginLeft : null,
-            form.querySelector('button').getBoundingClientRect().width
+            form.querySelector('button').getBoundingClientRect().width,
+            Math.max.apply(null, tops) - Math.min.apply(null, tops),
+            rowRect.right <= document.documentElement.clientWidth + 1
           ];
         })()
       JS
 
-      expect(page).to have_css('#reader .cozy-citation', visible: :all)
       expect(layout[0]).to be(true)
-      expect(layout[1]).to be >= 40
+      expect(layout[1]).to be >= 32
       expect(layout[3].length).to be >= 3
-      expect(layout[2]).to be >= 96
+      expect(layout[2]).to be >= 80
       expect(layout[4]).to be < 1
-      expect(layout[5]).to be(true)
-      expect(layout[6]).to eq('0px')
-      expect(layout[7]).to be >= 56
+      expect(layout[5]).to be >= 48
+      expect(layout[6]).to be <= 2
+      expect(layout[7]).to be(true)
     end
 
     it 'centers the PDF rotate icon and page-list Go label in their buttons' do
@@ -582,6 +539,20 @@ RSpec.describe "PDF Ebook Reader", type: :system, browser: true do
       page.driver.browser.manage.window.resize_to(1200, 800)
       expect(page).to have_css('.nm--toolbar #action-info', visible: :all)
       expect(page.evaluate_script("getComputedStyle(document.querySelector('#action-more')).display")).to eq('none')
+
+      page.execute_script(<<~JS)
+        document.querySelector('.nm--toolbar').style.height = '176px';
+        window.dispatchEvent(new Event('orientationchange'));
+      JS
+      expect(page).to have_css('#action-more', visible: true)
+      expect(page).to have_css('#reader-toolbar-more-menu [data-toolbar-pinned="search"]', visible: :all)
+      expect(page).not_to have_css('.nm--toolbar [data-toolbar-pinned="search"]', visible: :all)
+
+      page.execute_script(<<~JS)
+        document.querySelector('.nm--toolbar').style.height = '';
+        window.dispatchEvent(new Event('orientationchange'));
+      JS
+      expect(page).to have_css('#action-more', visible: false)
     end
 
     it 'fits the preferences panel to the reader width on mobile' do

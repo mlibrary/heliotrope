@@ -19,6 +19,8 @@ RSpec.describe "Cozy Sun Bear", type: :system, browser: true do
     UnpackJob.perform_now(file_set.id, 'epub')
   end
 
+  it_behaves_like 'new reader toolbar interactions'
+
   it "clicking on a chapter link takes you to the correct chapter in CSB" do
     visit monograph_catalog_path(monograph, locale: 'en')
     expect(page).to have_current_path(hyrax_monograph_path(monograph, locale: 'en'))
@@ -397,11 +399,95 @@ RSpec.describe "Cozy Sun Bear", type: :system, browser: true do
     page.execute_script("document.querySelector('.cozy-module-bottom').style.cssText = 'width: 1440px; flex: 0 0 1440px'")
     expect(page.evaluate_script(<<~JS)).to be(true)
       (function() {
-        var pagination = document.querySelector('.cozy-pagination-controls').getBoundingClientRect();
-        var preferences = document.querySelector('.cozy-preferences-controls').getBoundingClientRect();
-        return pagination.top === preferences.top;
+        var controls = Array.from(document.querySelectorAll(
+          '#reader .cozy-panel-right > .cozy-control'
+        ));
+        var tops = controls.map(function(control) { return control.getBoundingClientRect().top; });
+        return Math.max.apply(null, tops) - Math.min.apply(null, tops) < 1;
       })()
     JS
+  end
+
+  it 'releases page-list form space when an EPUB has no page-break list' do
+    allow(Flipflop).to receive(:use_new_reader_style_wherever_possible?).and_return(true)
+
+    visit epub_path(id: file_set.id)
+    expect(page).to have_css('#reader .cozy-control-navigator.initialized', wait: 60)
+
+    layout = page.evaluate_script(<<~JS)
+      (function() {
+        var toolbar = document.querySelector('.cozy-module-bottom');
+        var control = document.querySelector(
+          '#reader .cozy-panel-right > .cozy-control:has(form.cozy-page-list-form)'
+        );
+        var navigator = document.querySelector('#reader .cozy-control-navigator');
+        var originalToolbarStyle = toolbar.style.cssText;
+        var originalDisplay = control.style.display;
+        var originalPageListUnavailable = control.classList.contains('cozy-page-list-unavailable');
+        var originalAriaHidden = control.getAttribute('aria-hidden');
+
+        var results = [761, 1440].map(function(width) {
+          toolbar.style.cssText = 'width: ' + width + 'px; flex: 0 0 ' + width + 'px';
+          var collapsed = [
+            control.classList.contains('cozy-page-list-unavailable'),
+            getComputedStyle(control).display,
+            getComputedStyle(control).visibility,
+            control.getBoundingClientRect().width,
+            navigator.getBoundingClientRect().width
+          ];
+
+          control.classList.remove('cozy-page-list-unavailable');
+          control.style.display = '';
+          control.setAttribute('aria-hidden', 'false');
+          var expanded = [
+            control.getBoundingClientRect().width,
+            navigator.getBoundingClientRect().width
+          ];
+
+          control.classList.toggle('cozy-page-list-unavailable', originalPageListUnavailable);
+          control.style.display = originalDisplay;
+          if (originalAriaHidden === null) {
+            control.removeAttribute('aria-hidden');
+          } else {
+            control.setAttribute('aria-hidden', originalAriaHidden);
+          }
+          return [collapsed, expanded];
+        });
+
+        toolbar.style.cssText = originalToolbarStyle;
+        return results;
+      })()
+    JS
+
+    layout.each do |collapsed, expanded|
+      expect(collapsed[0]).to be(true)
+      expect(collapsed[1..2]).to eq(['none', 'hidden'])
+      expect(collapsed[3]).to eq(0)
+      expect(collapsed[4] - expanded[1]).to eq(expanded[0])
+    end
+  end
+
+  it 'keeps the page-list form hidden for EPUBs without page-break lists' do
+    allow(Flipflop).to receive(:use_new_reader_style_wherever_possible?).and_return(true)
+
+    visit epub_path(id: file_set.id)
+    expect(page).to have_css('#reader .cozy-control-navigator.initialized', wait: 60)
+
+    page_list_state = page.evaluate_script(<<~JS)
+      (function() {
+        var control = document.querySelector(
+          '#reader .cozy-panel-right > .cozy-control:has(form.cozy-page-list-form)'
+        );
+        return [
+          control.getAttribute('aria-hidden'),
+          getComputedStyle(control).visibility,
+          control.querySelector('input').disabled,
+          control.querySelector('button').disabled
+        ];
+      })()
+    JS
+
+    expect(page_list_state).to eq(['true', 'hidden', true, true])
   end
 
   it 'keeps EPUB scroll flow vertical-only and within the viewport at mobile widths' do
@@ -495,7 +581,7 @@ RSpec.describe "Cozy Sun Bear", type: :system, browser: true do
     expect(height_layout[1]).to be <= height_layout[0] + 1
   end
 
-  it 'keeps EPUB Cite last and centered at narrow widths' do
+  it 'stacks the EPUB navigator above a single row of controls at 320px' do
     allow(Flipflop).to receive(:use_new_reader_style_wherever_possible?).and_return(true)
 
     visit epub_path(id: file_set.id)
@@ -507,46 +593,49 @@ RSpec.describe "Cozy Sun Bear", type: :system, browser: true do
       deviceScaleFactor: 1,
       mobile: false
     )
-    page.execute_script(<<~JS)
-      var row = document.querySelector('#reader .cozy-panel-navigator > .cozy-panel-right');
-      if (!row.querySelector('button.cozy-citation')) {
-        var control = document.createElement('div');
-        control.className = 'cozy-control';
-        control.innerHTML = '<button class="button--sm cozy-citation">Cite</button>';
-        row.querySelector('.cozy-preferences-controls').appendChild(control);
-      }
-    JS
 
     layout = page.evaluate_script(<<~JS)
       (function() {
-        var preferences = document.querySelector('#reader button.cozy-preferences');
-        var citation = document.querySelector('#reader button.cozy-citation');
-        var citationRect = citation.getBoundingClientRect();
-        var range = document.createRange();
-        range.selectNodeContents(citation);
-        var textRect = range.getBoundingClientRect();
-        var row = citation.closest('.cozy-panel-right');
+        var navigator = document.querySelector('#reader .cozy-control-navigator');
+        var row = document.querySelector('#reader .cozy-panel-right');
+        var controls = Array.from(row.children).filter(function(control) {
+          return control.getClientRects().length > 0;
+        });
+        var tops = controls.map(function(control) { return control.getBoundingClientRect().top; });
+        var unavailablePageList = row.querySelector('.cozy-page-list-unavailable');
         var rowRect = row.getBoundingClientRect();
-        var rowCenter = rowRect.left + rowRect.width / 2;
-        var paginationRect = row.querySelector('.cozy-pagination-controls').getBoundingClientRect();
-        var preferencesRect = row.querySelector('.cozy-preferences-controls').getBoundingClientRect();
+        var navigatorRect = navigator.getBoundingClientRect();
         return [
-          preferences.compareDocumentPosition(citation) & Node.DOCUMENT_POSITION_FOLLOWING,
-          range.getClientRects().length,
-          Math.abs((textRect.left + textRect.width / 2) - (citationRect.left + citationRect.width / 2)),
-          getComputedStyle(citation).marginLeft,
-          Math.abs((paginationRect.left + paginationRect.width / 2) - rowCenter),
-          Math.abs((preferencesRect.left + preferencesRect.width / 2) - rowCenter)
+          getComputedStyle(document.querySelector('#reader .cozy-panel-navigator')).flexDirection,
+          navigatorRect.bottom <= rowRect.top,
+          getComputedStyle(row).flexWrap,
+          Math.max.apply(null, tops) - Math.min.apply(null, tops),
+          rowRect.right <= document.documentElement.clientWidth + 1,
+          document.querySelectorAll('.cozy-pagination-controls, .cozy-preferences-controls').length,
+          unavailablePageList && unavailablePageList.getAttribute('aria-hidden') === 'true' &&
+            getComputedStyle(unavailablePageList).display === 'none'
         ];
       })()
     JS
 
-    expect(layout[0]).not_to eq(0)
-    expect(layout[1]).to eq(1)
-    expect(layout[2]).to be < 1
-    expect(layout[3]).to eq('0px')
-    expect(layout[4]).to be < 1
-    expect(layout[5]).to be < 1
+    expect(layout[0..2]).to eq(['column', true, 'nowrap'])
+    expect(layout[3]).to be <= 2
+    expect(layout[4..6]).to eq([true, 0, true])
+
+    if page.has_css?('.nm--toolbar .cozy-citation')
+      expect(page).to have_css('.nm--toolbar .cozy-citation[aria-label="Cite this Book"]')
+      expect(page.evaluate_script(<<~JS)).to be(true)
+        (function() {
+          var info = document.querySelector('#action-info');
+          var citation = document.querySelector('.nm--toolbar .cozy-citation').closest('.cozy-control');
+          var citationIcon = citation.querySelector('svg.bi-chat-right-quote');
+          var infoIcon = info.querySelector('i');
+          return info.nextElementSibling === citation &&
+            !!citationIcon &&
+            getComputedStyle(citationIcon).fill === getComputedStyle(infoIcon).color;
+        })()
+      JS
+    end
   end
 
   it 'expands EPUB information and TTS dialogs to the reader width on mobile' do
