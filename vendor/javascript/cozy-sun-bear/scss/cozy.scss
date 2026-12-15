@@ -1055,6 +1055,28 @@ div.cozy-panel-footer {
     outline: none;
   }
 
+  .cozy-control button.cozy-citation > .cozy-citation-icon {
+    align-items: center;
+    display: inline-flex;
+    justify-content: center;
+    padding: 18px 7px;
+  }
+
+  button.cozy-citation:active > .cozy-citation-icon,
+  button.cozy-citation:hover > .cozy-citation-icon,
+  button.cozy-citation:focus > .cozy-citation-icon,
+  button.cozy-citation.reader-panel-active > .cozy-citation-icon,
+  button.cozy-citation[data-modal-closed] > .cozy-citation-icon {
+    background-color: white;
+    transition: 0.2s ease-in;
+    outline: 0;
+    box-shadow: 0 0 0 6px rgba($brand-color, .25);
+  }
+
+  button.cozy-citation:active > .cozy-citation-icon {
+    box-shadow: inset 0 1px 12px $shadow;
+  }
+
   button:active,
   button:hover,
   button[data-modal-closed],

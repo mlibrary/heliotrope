@@ -4,7 +4,15 @@
         navigatorControl.getContainer().setAttribute('aria-label', 'Navigation slider and current location information');
 
         // page list form with "Go" button
-        var pageListControl = cozy.control.pageList({ region: 'bottom.navigator.right' }).addTo(reader);
+        var pageListControl = cozy.control.pageList({
+          region: 'bottom.navigator.right',
+          allowPdfPageNumbers: <%= !@parent_presenter.epub? %>
+        }).addTo(reader);
+        <% if @parent_presenter.epub? %>
+        reader.on('updateContents', function() {
+          pageListControl.getContainer().classList.toggle('cozy-page-list-unavailable', !reader.pageList);
+        });
+        <% end %>
         var pageListForm = pageListControl.getContainer().querySelector('form.cozy-page-list-form');
         pageListForm.setAttribute('role', 'navigation');
         pageListForm.setAttribute('aria-label', 'Go to page number');
@@ -70,31 +78,14 @@
           {format: 'Chicago', text: "<%= export_as_chicago_citation(@parent_presenter).gsub('"', '\"').html_safe %>" }
         ]
         citationControl = cozy.control.citation({
-          template: '<button class="button--sm cozy-citation citation" data-toggle="open" aria-label="Cite" title="Cite">Cite</button>',
+          template: '<button class="button--sm cozy-citation citation" data-toggle="open" aria-label="Cite this Book" title="Cite this Book"><span class="cozy-citation-icon"><svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" fill="currentColor" class="bi bi-chat-right-quote" viewBox="0 0 16 16" aria-hidden="true"><path d="M2 1a1 1 0 0 0-1 1v8a1 1 0 0 0 1 1h9.586a2 2 0 0 1 1.414.586l2 2V2a1 1 0 0 0-1-1zm12-1a2 2 0 0 1 2 2v12.793a.5.5 0 0 1-.854.353l-2.853-2.853a1 1 0 0 0-.707-.293H2a2 2 0 0 1-2-2V2a2 2 0 0 1 2-2z"/><path d="M7.066 4.76A1.665 1.665 0 0 0 4 5.668a1.667 1.667 0 0 0 2.561 1.406c-.131.389-.375.804-.777 1.22a.417.417 0 1 0 .6.58c1.486-1.54 1.293-3.214.682-4.112zm4 0A1.665 1.665 0 0 0 8 5.668a1.667 1.667 0 0 0 2.561 1.406c-.131.389-.375.804-.777 1.22a.417.417 0 1 0 .6.58c1.486-1.54 1.293-3.214.682-4.112z"/></svg></span></button>',
           region: 'bottom.navigator.right',
           citations: my_citations }).addTo(reader);
         citationControl.getContainer().setAttribute('role', 'region');
         citationControl.getContainer().setAttribute('aria-label', 'Citation tool');
+        moveControlToToolbar(citationControl);
+        document.querySelector('#action-info').insertAdjacentElement('afterend', citationControl.getContainer());
         <% end %>
-
-        var rightControls = pageListControl.getContainer().parentNode;
-        var paginationControls = document.createElement('div');
-        paginationControls.className = 'cozy-pagination-controls';
-        var preferencesControls = document.createElement('div');
-        preferencesControls.className = 'cozy-preferences-controls';
-
-        rightControls.insertBefore(paginationControls, pageListControl.getContainer());
-        paginationControls.appendChild(pageListControl.getContainer());
-        if (rotateControl) {
-          paginationControls.appendChild(rotateControl.getContainer());
-        }
-        paginationControls.appendChild(pageNavigation);
-
-        rightControls.insertBefore(preferencesControls, preferencesControl.getContainer());
-        preferencesControls.appendChild(preferencesControl.getContainer());
-        if (citationControl) {
-          preferencesControls.appendChild(citationControl.getContainer());
-        }
 
         <% unless @princesse_de_cleves %>
         var socialShareModal = reader.modal({

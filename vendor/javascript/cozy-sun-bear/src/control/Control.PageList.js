@@ -1,6 +1,10 @@
 import {Control} from './Control';
 
 export var PageList = Control.extend({
+  options: {
+    allowPdfPageNumbers: false
+  },
+
   defaultTemplate: `
 <form class="cozy-page-list-form">
   <label class="u-screenreader" for="cozy-page-list-pagenum">Page Number</label>
@@ -32,7 +36,8 @@ export var PageList = Control.extend({
     }.bind(this));
 
     this._reader.on('updateLocations', function() {
-      if (!this._reader.pageList && !this._pdfPageCount()) {
+      if (!this._reader.pageList &&
+          !(this.options.allowPdfPageNumbers && this._pdfPageCount())) {
         this._input.disabled = true;
         this._button.disabled = true;
         return;
@@ -54,6 +59,10 @@ export var PageList = Control.extend({
     var value = this._input.value.trim();
 
     if (!this._reader.pageList) {
+      if (!this.options.allowPdfPageNumbers) {
+        return false;
+      }
+
       var totalPages = this._pdfPageCount();
       var pageNumber = Number(value);
       var validPage = /^\d+$/.test(value) && pageNumber >= 1 && pageNumber <= totalPages;
@@ -90,7 +99,6 @@ export var PageList = Control.extend({
 export var pageList = function(options) {
   return new PageList(options);
 };
-
 
 
 

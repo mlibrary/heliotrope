@@ -204,10 +204,9 @@ html[dir="rtl"] .treeItem > .treeItems {
 
 #toolbarSidebar {
   text-align: center;
-  /* Keep a little breathing room between the tab buttons and the scrolling
-     outline/thumbnail content below so scrolled items don't visually
-     impinge on the buttons. */
-  padding: 8px 0;
+  box-sizing: border-box;
+  padding: 15px;
+  margin-bottom: 0.5rem;
 }
 
 /* Lay out the tab buttons in a centred flex row.
@@ -218,7 +217,7 @@ html[dir="rtl"] .treeItem > .treeItems {
   display: flex;
   justify-content: center;
   align-items: center;
-  gap: 4px;
+  gap: 0.8rem;
   width: 100%;
 }
 
@@ -226,37 +225,28 @@ html[dir="rtl"] .treeItem > .treeItems {
    inherit .toolbarButton rules from the iframe's viewer.css). */
 #toolbarSidebar .toolbarButton {
   flex: none;
-  padding: 4px 12px;
-  border: 1px solid transparent;
-  border-radius: 4px;
-  background: none;
+  padding: 0.55em 1em 0.65em;
+  border: 1px solid #212B36;
+  border-radius: 3px;
+  background: #F7F8F9;
+  color: #001324;
   cursor: pointer;
-  font-size: 16px;
-  line-height: 1.4;
-  color: inherit;
+  font-size: 0.95rem;
+  line-height: normal;
+  transition: background 0.2s, color 0.2s, box-shadow 0.2s;
   -webkit-user-select: none;
      -moz-user-select: none;
           user-select: none;
 }
 
-#toolbarSidebar .toolbarButton.toggled {
-  background-color: rgba(0, 0, 0, 0.15);
-}
-
 #toolbarSidebar .toolbarButton:hover {
-  background-color: rgba(0, 0, 0, 0.1);
+  box-shadow: 0 0 0 4px rgba(33, 43, 54, 0.75);
 }
 
-/* The sidebar tab buttons (#viewOutline, #viewThumbnail, #viewAttachments) carry the
-   `button--lg` class specifically so they'll inherit cozy-sun-bear's
-   `.cozy-container .button--lg { padding: 0.65em 1.75em 0.75em 1.75em; font-size: 1.15rem; }`
-   (see node_modules/cozy-sun-bear/scss/cozy.scss). But the CSB modal that hosts this sidebar
-   template is appended outside `.cozy-container`, so that rule never actually applies. Restate
-   the equivalent sizing here so the tabs match production. */
-#toolbarSidebar .toolbarButton.button--lg {
-  padding: 0.65em 1.75em 0.75em 1.75em;
-  font-size: 1.15rem;
-  line-height: normal;
+#toolbarSidebar .toolbarButton.toggled {
+  background: #212B36;
+  color: #F7F8F9;
+  box-shadow: 0 0 0 6px rgba(0, 175, 236, 0.75);
 }
 
 @media screen and (max-width: 953px) {
@@ -375,6 +365,7 @@ html[dir="rtl"] .treeItem > .treeItems {
   border-top: 1px solid #ccc;
   border-bottom: 1px solid transparent;
   transition: background 0.2s, box-shadow 0.3s;
+  cursor: pointer;
   /* Override pdf.js viewer.css `.treeView .treeItem > a { font-size: 13px; line-height: 15px; }`
      which, as of the pdf.js 6.1.200 upgrade, now applies to the cloned sidebar in the parent
      page and shrinks the ToC links relative to prior production behavior. */
@@ -383,7 +374,7 @@ html[dir="rtl"] .treeItem > .treeItems {
 }
 
 #outlineView .treeItem a:hover {
-  background-color: #e8e8e8;
+  background-color: #f1f1f1;
   border-top: 1px solid #000;
   border-bottom: 1px solid #000;
 }
