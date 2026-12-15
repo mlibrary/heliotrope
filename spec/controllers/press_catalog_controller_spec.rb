@@ -20,6 +20,22 @@ RSpec.describe PressCatalogController, type: :controller do
   describe "GET #index" do
     let(:press) { create :press }
 
+    it 'filters with dynamically configured facets while retaining press and access parameters' do
+      matching = create(:public_monograph, press: press.subdomain, creator: ['Search Author'], open_access: 'yes')
+      create(:public_monograph, press: press.subdomain, creator: ['Other Author'], open_access: 'yes')
+      create(:public_monograph, press: press.subdomain, creator: ['Search Author'])
+
+      get :index, params: { press: press.subdomain, user_access: 'oa', f: { creator_sim: ['Search Author'], unknown: ['x'] },
+                            locale: 'en', utf8: '1', unexpected: 'discarded' }
+
+      state = controller.send(:search_state).to_h
+      expect(state).to include('press' => press.subdomain, 'user_access' => 'oa', 'locale' => 'en',
+                               'f' => { 'creator_sim' => ['Search Author'] })
+      expect(state).not_to include('utf8', 'unexpected')
+      expect(assigns(:response).docs.map(&:id)).to contain_exactly(matching.id)
+      expect(controller.send(:current_search_session).query_params['f']).to eq('creator_sim' => ['Search Author'])
+    end
+
     it "returns http 'not found' when press param is not a known Press subdomain" do
       get :index, params: { press: "unknown" }
       expect(response.body).to match(/404 - The page you were looking for doesn&#39;t exist/)

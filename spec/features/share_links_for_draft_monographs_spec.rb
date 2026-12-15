@@ -116,6 +116,15 @@ RSpec.describe "CSB Share Links for Draft Monographs" do
           expect(page).to have_css('article.blacklight-fileset', count: 3)
         end
 
+        it "retains access when searching the draft Monograph's resources" do
+          visit monograph_catalog_path(id: draft_monograph_to_share.id, share: valid_share_token)
+          fill_in 'resources_search', with: draft_monograph_to_share.ordered_members.to_a.first.title.first
+          click_button 'resources-search-submit'
+
+          expect(page).to have_css('article.blacklight-fileset')
+          expect(page).to have_current_path(/share=/)
+        end
+
         it "can view the attached draft FileSets" do
           first_file_set = draft_monograph_to_share.ordered_members.to_a[0]
           visit hyrax_file_set_path(id: first_file_set.id, share: valid_share_token)
