@@ -8,14 +8,13 @@
           region: 'bottom.navigator.right',
           allowPdfPageNumbers: <%= !@parent_presenter.epub? %>
         }).addTo(reader);
+        pageListControl.getContainer().setAttribute('role', 'navigation');
+        pageListControl.getContainer().setAttribute('aria-label', 'Go to page number');
         <% if @parent_presenter.epub? %>
         reader.on('updateContents', function() {
           pageListControl.getContainer().classList.toggle('cozy-page-list-unavailable', !reader.pageList);
         });
         <% end %>
-        var pageListForm = pageListControl.getContainer().querySelector('form.cozy-page-list-form');
-        pageListForm.setAttribute('role', 'navigation');
-        pageListForm.setAttribute('aria-label', 'Go to page number');
         var pageNumberInput = reader._container.querySelector('#cozy-page-list-pagenum');
         var bottomToolbar = reader._container.querySelector('.cozy-module-bottom');
         if (pageNumberInput && bottomToolbar) {

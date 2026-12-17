@@ -2197,7 +2197,7 @@ body:has(> #epub.too) hypothesis-adder {
   position: relative;
   display: grid;
   grid-template-rows: 1fr;
-  grid-template-columns: 54px 0 minmax(0, 1fr);
+  grid-template-columns: minmax(54px, max-content) 0 minmax(0, 1fr);
   grid-gap: 0;
   margin: 0;
   padding: 0;
@@ -2223,11 +2223,11 @@ body:has(> #epub.too) hypothesis-adder {
   }
 
   &.panels-open {
-    grid-template-columns: 54px clamp(300px, 28vw, 400px) minmax(0, 1fr);
+    grid-template-columns: minmax(54px, max-content) clamp(300px, 28vw, 400px) minmax(0, 1fr);
   }
 
   &.webgl-panel-open {
-    grid-template-columns: 54px minmax(0, 50%) minmax(0, 1fr);
+    grid-template-columns: minmax(54px, max-content) minmax(0, 50%) minmax(0, 1fr);
   }
 
   .nm--toolbar > :has(> #action-help) {
@@ -2241,10 +2241,43 @@ body:has(> #epub.too) hypothesis-adder {
     transform: translateY(-12px);
   }
 
+  .nm--toolbar .cozy-control:has(.cozy-citation),
+  .nm--toolbar .cozy-control:has(.cozy-social-share) {
+    box-sizing: border-box;
+    width: 100%;
+    min-width: 0;
+    max-width: 100%;
+  }
+
+  .nm--toolbar .cozy-control .cozy-citation,
+  .nm--toolbar .cozy-control .cozy-social-share {
+    box-sizing: border-box;
+    width: 100%;
+    min-width: 0;
+    max-width: 100%;
+    margin-left: 0;
+    justify-content: center;
+  }
+
+  .nm--toolbar .cozy-control .cozy-social-share > i {
+    flex: 0 0 auto;
+  }
+
   .nm--toolbar #action-webgl,
   .nm--toolbar #action-database {
     align-items: center;
     justify-content: center;
+  }
+
+  @media screen and (max-width: 50em) {
+    .nm--toolbar .cozy-control button.button--sm {
+      font-size: 1em;
+      padding: 10px;
+    }
+
+    .nm--reader .cozy-control-page-navigation i[class^='icon-chevron-'] {
+      font-size: 2rem !important;
+    }
   }
 
   .nm--toolbar .webgl-toolbar-logo {
@@ -2333,6 +2366,28 @@ body:has(> #epub.too) hypothesis-adder {
 
   .nm--panels {
     width: 100%;
+
+    .cozy-contents-toolbar[aria-hidden="false"] {
+      max-height: none;
+      overflow: visible;
+    }
+
+    .cozy-contents-toolbar {
+      align-items: stretch;
+    }
+
+    .cozy-contents-toolbar .button {
+      box-sizing: border-box;
+      display: flex;
+      flex: 1 1 9em;
+      align-items: center;
+      justify-content: center;
+      min-height: 44px;
+      height: auto;
+      text-align: center;
+      white-space: normal;
+      overflow-wrap: anywhere;
+    }
 
     .modal__overlay {
       height: 100%;
@@ -2437,11 +2492,11 @@ body:has(> #epub.too) hypothesis-adder {
 
   @media screen and (max-width: 953px) {
     &.panels-open {
-      grid-template-columns: 54px 0 minmax(0, 1fr);
+      grid-template-columns: minmax(54px, max-content) 0 minmax(0, 1fr);
     }
 
     &.webgl-panel-open {
-      grid-template-columns: 54px 0 minmax(0, 1fr);
+      grid-template-columns: minmax(54px, max-content) 0 minmax(0, 1fr);
     }
 
     .nm--panels {
@@ -2450,7 +2505,9 @@ body:has(> #epub.too) hypothesis-adder {
       top: 0;
       right: 0;
       bottom: 0;
-      left: 54px;
+      left: 0;
+      grid-column: 2 / -1;
+      grid-row: 1;
       width: auto;
 
       &[data-modal-activated="false"] {
@@ -2468,11 +2525,6 @@ body:has(> #epub.too) hypothesis-adder {
       .modal__close {
         min-width: 44px;
         min-height: 44px;
-      }
-
-      .cozy-contents-toolbar[aria-hidden="false"] {
-        max-height: none;
-        overflow: visible;
       }
 
       .cozy-contents-contentlist a,
@@ -2558,7 +2610,9 @@ body:has(> #epub.too) hypothesis-adder {
       z-index: 26;
       right: 0;
       bottom: 0;
-      left: 54px;
+      left: 0;
+      grid-column: 2 / -1;
+      grid-row: 1;
       display: grid;
       grid-template-rows: repeat(2, minmax(44px, 1fr));
       min-height: calc(6.75rem + env(safe-area-inset-bottom));
@@ -2602,6 +2656,7 @@ body:has(> #epub.too) hypothesis-adder {
         max-width: calc(100% - 44px);
         font-size: 1rem;
         text-align: left;
+        text-decoration: underline;
       }
 
       .search-results-close {
@@ -3059,12 +3114,7 @@ body:has(> #epub.too) hypothesis-adder {
   font-size: 1rem !important;
 }
 
-.cozy-control button.button--sm.cozy-citation {
-    font-size: 1rem !important;
-}
-
 .cozy-control button.button--sm.annotation i {
-  font-size: 1rem !important;
   margin-top: 1px;
 }
 

@@ -15,8 +15,9 @@ export var PageList = Control.extend({
   onAdd: function(reader) {
     var container = document.createElement('div');
     container.className = this._className();
-    container.style.display = 'none';
-    container.setAttribute('aria-hidden', 'true');
+    container.style.display = this.options.allowPdfPageNumbers ? '' : 'none';
+    container.setAttribute('aria-hidden', this.options.allowPdfPageNumbers ? 'false' : 'true');
+    container.setAttribute('aria-busy', this.options.allowPdfPageNumbers ? 'true' : 'false');
     var body = new DOMParser().parseFromString(this.options.template || this.defaultTemplate, 'text/html').body;
     while (body.children.length) {
       container.appendChild(body.children[0]);
@@ -25,6 +26,26 @@ export var PageList = Control.extend({
     this._form = container.querySelector('form');
     this._input = this._form.querySelector('input[type="text"]');
     this._button = this._form.querySelector('button');
+    this._input.disabled = true;
+    this._button.disabled = true;
+    this._loadingStatus = document.createElement('span');
+    this._loadingStatus.className = 'u-screenreader cozy-page-list-loading';
+    this._loadingStatus.setAttribute('role', 'status');
+    this._loadingStatus.setAttribute('aria-live', 'polite');
+    if (this.options.region) {
+      reader.getControlRegion(this.options.region).appendChild(this._loadingStatus);
+    } else {
+      container.appendChild(this._loadingStatus);
+    }
+
+    if (this.options.allowPdfPageNumbers) {
+      window.setTimeout(function() {
+        if (this._container && this._container.getAttribute('aria-busy') === 'true') {
+          this._loadingStatus.textContent = 'Loading page navigation...';
+        }
+      }.bind(this), 0);
+    }
+
     this._bindEvents();
     return container;
   },
@@ -35,19 +56,33 @@ export var PageList = Control.extend({
       this._goToPage();
     }.bind(this));
 
+    this._reader.on('updateContents', function() {
+      this._setLoadingState(this.options.allowPdfPageNumbers || this._reader.pageList);
+    }.bind(this));
+
     this._reader.on('updateLocations', function() {
       if (!this._reader.pageList &&
           !(this.options.allowPdfPageNumbers && this._pdfPageCount())) {
-        this._input.disabled = true;
-        this._button.disabled = true;
+        this._setLoadingState(false);
         return;
       }
 
       this._container.style.display = '';
       this._container.setAttribute('aria-hidden', 'false');
+      this._container.setAttribute('aria-busy', 'false');
       this._input.disabled = false;
       this._button.disabled = false;
+      this._loadingStatus.textContent = '';
     }.bind(this));
+  },
+
+  _setLoadingState: function(available) {
+    this._container.style.display = available ? '' : 'none';
+    this._container.setAttribute('aria-hidden', available ? 'false' : 'true');
+    this._container.setAttribute('aria-busy', available ? 'true' : 'false');
+    this._input.disabled = true;
+    this._button.disabled = true;
+    this._loadingStatus.textContent = available ? 'Loading page navigation...' : '';
   },
 
   _pdfPageCount: function() {
@@ -99,8 +134,5 @@ export var PageList = Control.extend({
 export var pageList = function(options) {
   return new PageList(options);
 };
-
-
-
 
 

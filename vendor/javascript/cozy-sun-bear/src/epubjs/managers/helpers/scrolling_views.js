@@ -142,8 +142,17 @@ class Views {
         this.observer.unobserve(view.element);
         view.destroy();
 
-        if(this.container){
-             this.container.removeChild(view.element);
+        var parent = view.element && view.element.parentNode;
+        if (parent) {
+            if (parent !== this.container) {
+                console.warn('[epub.js] Removing a scrolling view from an unexpected parent', {
+                    containerId: this.container && this.container.id,
+                    parentId: parent.id,
+                    sectionHref: view.section && view.section.href,
+                    sectionIndex: view.section && view.section.index
+                });
+            }
+            parent.removeChild(view.element);
         }
         view = null;
     }

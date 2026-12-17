@@ -321,6 +321,105 @@ RSpec.describe "Cozy Sun Bear", type: :system, browser: true do
     expect(location[7]).to be < location[6], "EPUB stage did not resize: #{location.inspect}"
   end
 
+  it 'coalesces EPUB resize redisplays to the latest location' do
+    allow(Flipflop).to receive(:use_new_reader_style_wherever_possible?).and_return(true)
+
+    visit epub_path(id: file_set.id)
+    click_button 'Accept Cookies' if page.has_button?('Accept Cookies')
+    expect(page).to have_css('#reader .cozy-module-book-epub iframe', wait: 60)
+
+    redisplay_state = page.evaluate_async_script(<<~JS)
+      var done = arguments[0];
+      var resizeCalls = [];
+      var displayCalls = [];
+      var originalResize = window.resizeEpubReader;
+      var rendition = reader.rendition;
+      var originalDisplay = rendition.display;
+
+      if (rendition._resizeDisplayTimeout) {
+        clearTimeout(rendition._resizeDisplayTimeout);
+      }
+      rendition._resizeDisplayTimeout = undefined;
+      rendition._resizeDisplayTarget = undefined;
+      window.resizeEpubReader = function() {
+        resizeCalls.push('resize');
+      };
+      rendition.display = function(target) {
+        displayCalls.push(target);
+        return Promise.resolve();
+      };
+
+      scheduleEpubReaderResize();
+      scheduleEpubReaderResize();
+      rendition.onResized({ width: 100, height: 100 }, 'resize-first');
+      rendition.onResized({ width: 101, height: 100 }, 'resize-latest');
+
+      setTimeout(function() {
+        window.resizeEpubReader = originalResize;
+        rendition.display = originalDisplay;
+        done([resizeCalls, displayCalls]);
+      }, 150);
+    JS
+
+    expect(redisplay_state).to eq([['resize'], ['resize-latest']])
+  end
+
+  it 'cancels a pending EPUB stage resize callback when its stage is destroyed' do
+    allow(Flipflop).to receive(:use_new_reader_style_wherever_possible?).and_return(true)
+
+    visit epub_path(id: file_set.id)
+    click_button 'Accept Cookies' if page.has_button?('Accept Cookies')
+    expect(page).to have_css('#reader .cozy-module-book-epub iframe', wait: 60)
+
+    callback_count = page.evaluate_async_script(<<~JS)
+      var done = arguments[0];
+      var stage = reader.rendition.manager.stage;
+      var existingResizeFunc = stage.resizeFunc;
+
+      window.removeEventListener('resize', existingResizeFunc, false);
+      existingResizeFunc.cancel();
+      stage.resizeFunc = undefined;
+
+      var callbackCount = 0;
+      stage.onResize(function() {
+        callbackCount += 1;
+      });
+
+      var resizeFunc = stage.resizeFunc;
+      resizeFunc();
+      resizeFunc();
+      stage.destroy();
+
+      setTimeout(function() {
+        done(callbackCount);
+      }, 100);
+    JS
+
+    expect(callback_count).to eq(1)
+  end
+
+  it 'removes EPUB views from their current parent during cleanup' do
+    allow(Flipflop).to receive(:use_new_reader_style_wherever_possible?).and_return(true)
+
+    visit epub_path(id: file_set.id)
+    click_button 'Accept Cookies' if page.has_button?('Accept Cookies')
+    expect(page).to have_css('#reader .cozy-module-book-epub iframe', wait: 60)
+
+    cleanup_state = page.evaluate_async_script(<<~JS)
+      var done = arguments[0];
+      var views = reader.rendition.manager.views;
+      var view = views.first();
+      var unexpectedParent = document.createElement('div');
+      unexpectedParent.appendChild(view.element);
+
+      views.destroy(view);
+
+      done([view.element.parentNode === null, unexpectedParent.childElementCount]);
+    JS
+
+    expect(cleanup_state).to eq([true, 0])
+  end
+
   it 'keeps the contents panel tabs fully visible at narrow widths' do
     allow(Flipflop).to receive(:use_new_reader_style_wherever_possible?).and_return(true)
 
@@ -368,6 +467,7 @@ RSpec.describe "Cozy Sun Bear", type: :system, browser: true do
     allow(Flipflop).to receive(:use_new_reader_style_wherever_possible?).and_return(true)
 
     visit epub_path(id: file_set.id)
+    expect(page).to have_css('.cozy-control-navigator.initialized', wait: 60)
     page.execute_script("document.querySelector('.cozy-module-bottom').style.cssText = 'width: 760px; flex: 0 0 760px'")
     expect(page.evaluate_script("getComputedStyle(document.querySelector('#reader .cozy-panel-navigator')).flexDirection")).to eq('column')
     expect(page).to have_css('#cozy-page-list-pagenum[placeholder="pg #"]', visible: :all)
@@ -401,13 +501,18 @@ RSpec.describe "Cozy Sun Bear", type: :system, browser: true do
       (function() {
         var controls = Array.from(document.querySelectorAll(
           '#reader .cozy-panel-right > .cozy-control'
-        ));
+        )).filter(function(control) {
+          var rect = control.getBoundingClientRect();
+          return rect.width > 0 && rect.height > 0 && getComputedStyle(control).display !== 'none' &&
+            getComputedStyle(control).visibility !== 'hidden';
+        });
         var tops = controls.map(function(control) { return control.getBoundingClientRect().top; });
         return Math.max.apply(null, tops) - Math.min.apply(null, tops) < 1;
       })()
     JS
   end
 
+  # Prevents an unavailable page form from reserving space and shifting other controls.
   it 'releases page-list form space when an EPUB has no page-break list' do
     allow(Flipflop).to receive(:use_new_reader_style_wherever_possible?).and_return(true)
 
@@ -467,6 +572,7 @@ RSpec.describe "Cozy Sun Bear", type: :system, browser: true do
     end
   end
 
+  # Prevents EPUBs without page breaks from exposing a dead form or stale loading status.
   it 'keeps the page-list form hidden for EPUBs without page-break lists' do
     allow(Flipflop).to receive(:use_new_reader_style_wherever_possible?).and_return(true)
 
@@ -480,14 +586,21 @@ RSpec.describe "Cozy Sun Bear", type: :system, browser: true do
         );
         return [
           control.getAttribute('aria-hidden'),
+          control.getAttribute('role'),
+          control.getAttribute('aria-label'),
+          control.querySelector('form').hasAttribute('role'),
           getComputedStyle(control).visibility,
+          control.getAttribute('aria-busy'),
           control.querySelector('input').disabled,
-          control.querySelector('button').disabled
+          control.querySelector('button').disabled,
+          control.parentElement.querySelector('.cozy-page-list-loading').textContent.trim()
         ];
       })()
     JS
 
-    expect(page_list_state).to eq(['true', 'hidden', true, true])
+    expect(page_list_state).to eq(
+      ['true', 'navigation', 'Go to page number', false, 'hidden', 'false', true, true, '']
+    )
   end
 
   it 'keeps EPUB scroll flow vertical-only and within the viewport at mobile widths' do
@@ -581,10 +694,12 @@ RSpec.describe "Cozy Sun Bear", type: :system, browser: true do
     expect(height_layout[1]).to be <= height_layout[0] + 1
   end
 
+  # Prevents responsive wrapping from breaking the normal compact, single-row layout.
   it 'stacks the EPUB navigator above a single row of controls at 320px' do
     allow(Flipflop).to receive(:use_new_reader_style_wherever_possible?).and_return(true)
 
     visit epub_path(id: file_set.id)
+    expect(page).to have_css('.cozy-control-navigator.initialized', wait: 60)
     click_button 'Accept Cookies' if page.has_button?('Accept Cookies')
     page.driver.browser.execute_cdp(
       'Emulation.setDeviceMetricsOverride',
@@ -599,7 +714,9 @@ RSpec.describe "Cozy Sun Bear", type: :system, browser: true do
         var navigator = document.querySelector('#reader .cozy-control-navigator');
         var row = document.querySelector('#reader .cozy-panel-right');
         var controls = Array.from(row.children).filter(function(control) {
-          return control.getClientRects().length > 0;
+          var rect = control.getBoundingClientRect();
+          return !control.classList.contains('u-screenreader') && rect.width > 0 && rect.height > 0 &&
+            getComputedStyle(control).display !== 'none' && getComputedStyle(control).visibility !== 'hidden';
         });
         var tops = controls.map(function(control) { return control.getBoundingClientRect().top; });
         var unavailablePageList = row.querySelector('.cozy-page-list-unavailable');
@@ -618,7 +735,7 @@ RSpec.describe "Cozy Sun Bear", type: :system, browser: true do
       })()
     JS
 
-    expect(layout[0..2]).to eq(['column', true, 'nowrap'])
+    expect(layout[0..2]).to eq(['column', true, 'wrap'])
     expect(layout[3]).to be <= 2
     expect(layout[4..6]).to eq([true, 0, true])
 
@@ -654,6 +771,9 @@ RSpec.describe "Cozy Sun Bear", type: :system, browser: true do
     expect(page).to have_css('.nm--reader .cozy-modal:has(.cozy-bib-info-value)', visible: :all)
     find('#action-info').click
     expect(page).to have_css('.nm--reader .cozy-modal[aria-hidden="false"]:has(.cozy-bib-info-value)')
+    expect(page).to have_css('.nm--reader .cozy-modal[aria-hidden="false"]:has(.cozy-bib-info-value) main[tabindex="0"]')
+    find('.nm--reader .cozy-modal[aria-hidden="false"] .modal__close').native.send_keys(:tab)
+    expect(page).to have_css('.nm--reader .cozy-modal[aria-hidden="false"]:has(.cozy-bib-info-value) main:focus')
     info_widths = page.evaluate_script(<<~JS)
       (function() {
         var modal = document.querySelector('.nm--reader .cozy-modal[aria-hidden="false"]');
@@ -795,21 +915,40 @@ RSpec.describe "Cozy Sun Bear", type: :system, browser: true do
     expect(page).to have_css('.search-results-navigator:not([hidden])')
     expect(page).to have_css('.search-results-navigator [role="status"]', text: "Result 1 of #{result_count}")
     expect(page).to have_css('.search-results-actions .search-results-open', text: 'Open all Search results')
+    expect(page.evaluate_script("getComputedStyle(document.querySelector('.search-results-open')).textDecorationLine")).to eq('underline')
     expect(page).not_to have_css('.cozy-modal-search', visible: true)
     expect(page.evaluate_script("getComputedStyle(document.querySelector('#reader .cozy-panel-navigator')).display")).to eq('none')
 
     if result_count > 1
       expect(page).to have_css('.search-results-stepper .search-results-separator', count: 2)
-      find('.search-results-previous').click
+      find('.search-results-open').native.send_keys(:tab)
+      expect(page).to have_css('.search-results-close:focus')
+      find('.search-results-close').native.send_keys(:tab)
+      expect(page).to have_css('.search-results-previous:focus')
+      find('.search-results-previous').native.send_keys(:enter)
       expect(page).to have_css('.search-results-navigator [role="status"]', text: "Result #{result_count} of #{result_count}")
-      find('.search-results-next').click
+      expect(page).to have_css('.search-results-previous:focus')
+      find('.search-results-previous').native.send_keys(:tab)
+      expect(page).to have_css('.search-results-next:focus')
+      find('.search-results-next').native.send_keys(:enter)
       expect(page).to have_css('.search-results-navigator [role="status"]', text: "Result 1 of #{result_count}")
+      expect(page).to have_css('.search-results-next:focus')
     else
       expect(page).not_to have_css('.search-results-previous')
       expect(page).not_to have_css('.search-results-next')
     end
 
-    find('.search-results-open').click
+    if result_count > 1
+      find('.search-results-next').native.send_keys(:shift, :tab)
+      expect(page).to have_css('.search-results-previous:focus')
+      find('.search-results-previous').native.send_keys(:shift, :tab)
+      expect(page).to have_css('.search-results-close:focus')
+      find('.search-results-close').native.send_keys(:shift, :tab)
+      expect(page).to have_css('.search-results-open:focus')
+      find('.search-results-open').native.send_keys(:enter)
+    else
+      find('.search-results-open').click
+    end
     expect(page).to have_field('Search in this text', with: 'communal')
     expect(page).to have_css('.cozy-modal-search a[aria-current="true"]')
     find('[data-toolbar-pinned="search"]').click
@@ -842,7 +981,9 @@ RSpec.describe "Cozy Sun Bear", type: :system, browser: true do
     find('.cozy-modal-search a[aria-current="true"]').click
     expect(page).to have_css('.search-results-navigator:not([hidden])')
 
-    find('.search-results-close').click
+    find('.search-results-open').native.send_keys(:tab)
+    expect(page).to have_css('.search-results-close:focus')
+    find('.search-results-close').native.send_keys(:enter)
     expect(page).not_to have_css('.search-results-navigator:not([hidden])')
     expect(page).to have_css('[data-toolbar-pinned="search"]:focus')
   end

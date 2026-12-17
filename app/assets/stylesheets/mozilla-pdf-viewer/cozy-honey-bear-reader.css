@@ -209,12 +209,13 @@ html[dir="rtl"] .treeItem > .treeItems {
   margin-bottom: 0.5rem;
 }
 
-/* Lay out the tab buttons in a centred flex row.
+/* Lay out the tab buttons in a centred row that can wrap as text grows.
    Do NOT set height: 100% here — inside a flex-column container with a
    definite height that would make #toolbarSidebar expand to fill the whole
    modal, collapsing #sidebarContent to zero. */
 #toolbarSidebar .splitToolbarButton {
   display: flex;
+  flex-wrap: wrap;
   justify-content: center;
   align-items: center;
   gap: 0.8rem;
@@ -224,15 +225,22 @@ html[dir="rtl"] .treeItem > .treeItems {
 /* Give the toolbar buttons visible button styling (the parent page doesn't
    inherit .toolbarButton rules from the iframe's viewer.css). */
 #toolbarSidebar .toolbarButton {
-  flex: none;
+  box-sizing: border-box;
+  flex: 1 1 9em;
+  min-width: 0;
+  max-width: 100%;
+  min-height: 44px;
+  height: auto;
   padding: 0.55em 1em 0.65em;
   border: 1px solid #212B36;
   border-radius: 3px;
   background: #F7F8F9;
   color: #001324;
   cursor: pointer;
-  font-size: 0.95rem;
+  font-size: inherit;
   line-height: normal;
+  white-space: normal;
+  overflow-wrap: anywhere;
   transition: background 0.2s, color 0.2s, box-shadow 0.2s;
   -webkit-user-select: none;
      -moz-user-select: none;
@@ -256,7 +264,7 @@ html[dir="rtl"] .treeItem > .treeItems {
   }
 
   #toolbarSidebar .toolbarButton {
-    box-sizing: border-box;
+    flex: 0 1 auto;
     width: 100%;
     max-width: 100%;
   }
