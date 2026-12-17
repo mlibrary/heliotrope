@@ -152,6 +152,46 @@ RSpec.describe "PDF Ebook Reader", type: :system, browser: true do
     it_behaves_like 'new reader toolbar interactions'
     it_behaves_like 'public OA monograph with pdf_ebook'
 
+    it 'exposes PDF contents navigation as accessible tabs' do
+      visit epub_path(id: file_set.id)
+      page.driver.browser.execute_cdp(
+        'Emulation.setDeviceMetricsOverride',
+        width: 375,
+        height: 640,
+        deviceScaleFactor: 1,
+        mobile: false
+      )
+
+      expect(page).to have_css('#cozy-search-string', visible: :all)
+      within_frame('pdf-viewer-iframe') do
+        expect(page).to have_css('#outlinesView a', visible: :all)
+      end
+      find('#sidebarToggle').click
+
+      expect(page).to have_css('#toolbarSidebar .splitToolbarButton[role="tablist"][aria-label="Contents views"][aria-orientation="vertical"]')
+      expect(page).to have_css('#viewOutline[role="tab"][aria-selected="true"][tabindex="0"][aria-controls="outlineView"]', visible: :all)
+      expect(page).to have_css('#viewThumbnail[role="tab"][aria-selected="false"][tabindex="-1"][aria-controls="thumbnailView"]', visible: :all)
+      expect(page).to have_css('#outlineView[role="tabpanel"][aria-labelledby="viewOutline"]', visible: :all)
+      expect(page).to have_css('#thumbnailView[role="tabpanel"][aria-labelledby="viewThumbnail"][hidden]', visible: :all)
+      expect(page).not_to have_css('#viewAttachments[role="tab"]', visible: :all)
+
+      page.execute_script(<<~JS)
+        document.querySelector('#viewOutline').focus();
+        document.querySelector('#viewOutline').dispatchEvent(
+          new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true })
+        );
+      JS
+      expect(page.evaluate_script('document.activeElement.id')).to eq('viewThumbnail')
+      expect(page).to have_css('#viewOutline[aria-selected="true"]', visible: :all)
+      expect(page).to have_css('#viewThumbnail[aria-selected="false"][tabindex="0"]', visible: :all)
+
+      find('#viewThumbnail').send_keys(:space)
+      expect(page).to have_css('#viewThumbnail[aria-selected="true"][tabindex="0"]', visible: :all)
+      expect(page).to have_css('#viewOutline[aria-selected="false"][tabindex="-1"]', visible: :all)
+      expect(page).to have_css('#thumbnailView[role="tabpanel"][aria-labelledby="viewThumbnail"]', visible: :all)
+      expect(page).to have_css('#outlineView[hidden]', visible: :all)
+    end
+
     it 'keeps modal close controls black on narrow screens' do
       visit epub_path(id: file_set.id)
       page.driver.browser.execute_cdp(
