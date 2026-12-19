@@ -187,7 +187,7 @@
         }
       }
 
-      function navigateToResult(index) {
+      function navigateToResult(index, focusTarget) {
         if (!resultLinks.length) {
           return;
         }
@@ -210,7 +210,7 @@
         reader.display(target);
         closeSearchPanel();
         setNavigatorVisible(true);
-        openButton.focus();
+        (focusTarget || openButton).focus();
       }
 
       function clearSearchHighlights() {
@@ -343,10 +343,10 @@
       }
 
       previousButton.addEventListener('click', function() {
-        navigateToResult(currentResult - 1);
+        navigateToResult(currentResult - 1, previousButton);
       });
       nextButton.addEventListener('click', function() {
-        navigateToResult(currentResult + 1);
+        navigateToResult(currentResult + 1, nextButton);
       });
       openButton.addEventListener('click', function() {
         refreshResultLinks();

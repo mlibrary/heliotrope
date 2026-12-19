@@ -385,6 +385,17 @@ class Stage {
 	destroy() {
 		var base;
 
+		if (this.resizeFunc) {
+			window.removeEventListener("resize", this.resizeFunc, false);
+			this.resizeFunc.cancel();
+			this.resizeFunc = undefined;
+		}
+
+		if (this.orientationChangeFunc) {
+			window.removeEventListener("orientationchange", this.orientationChangeFunc, false);
+			this.orientationChangeFunc = undefined;
+		}
+
 		if (this.element) {
 
 			if(this.settings.hidden) {
@@ -396,9 +407,6 @@ class Stage {
 			if(this.element.contains(this.container)) {
 				this.element.removeChild(this.container);
 			}
-
-			window.removeEventListener("resize", this.resizeFunc);
-			window.removeEventListener("orientationChange", this.orientationChangeFunc);
 
 		}
 	}

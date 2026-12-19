@@ -1,6 +1,15 @@
 var epubReaderShell = document.querySelector('#epub.too');
 var epubReaderViewport = document.getElementById('reader');
 var epubReaderResizeObserver;
+var epubReaderResizeTimeout;
+
+function scheduleEpubReaderResize() {
+  clearTimeout(epubReaderResizeTimeout);
+  epubReaderResizeTimeout = setTimeout(function() {
+    epubReaderResizeTimeout = undefined;
+    resizeEpubReader();
+  }, 100);
+}
 
 function resizeEpubReader() {
   if (reader.rendition && reader.rendition.manager && reader.rendition.manager.stage) {
@@ -23,7 +32,7 @@ if (epubReaderShell && epubReaderViewport && 'ResizeObserver' in window) {
     }
 
     lastReaderSize = { width: width, height: height };
-    resizeEpubReader();
+    scheduleEpubReaderResize();
   });
   epubReaderResizeObserver.observe(epubReaderViewport);
 }
@@ -32,7 +41,9 @@ var epubReaderWasFullscreen = isEpubEmbedFullscreen();
 function handleEpubFullscreenChange() {
   var isFullscreen = isEpubEmbedFullscreen();
   if (epubReaderWasFullscreen && !isFullscreen) {
-    window.requestAnimationFrame(resizeEpubReader);
+    window.requestAnimationFrame(function() {
+      scheduleEpubReaderResize();
+    });
   }
   epubReaderWasFullscreen = isFullscreen;
 }
