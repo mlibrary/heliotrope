@@ -1073,47 +1073,17 @@
         var thumbnailView = modal.querySelector('#thumbnailView');
         var attachmentsView = modal.querySelector('#attachmentsView');
 
-        if (outlineBtn) {
-          outlineBtn.addEventListener('click', function(e) {
-            e.preventDefault();
-            if (outlineView) outlineView.classList.remove('hidden');
-            if (thumbnailView) thumbnailView.classList.add('hidden');
-            if (attachmentsView) attachmentsView.classList.add('hidden');
-            outlineBtn.classList.add('toggled');
-            if (thumbnailBtn) thumbnailBtn.classList.remove('toggled');
-            if (attachmentsBtn) attachmentsBtn.classList.remove('toggled');
-          });
-        }
-
-        if (thumbnailBtn) {
-          thumbnailBtn.addEventListener('click', function(e) {
-            e.preventDefault();
-            if (outlineView) outlineView.classList.add('hidden');
-            if (thumbnailView) thumbnailView.classList.remove('hidden');
-            if (attachmentsView) attachmentsView.classList.add('hidden');
-            if (outlineBtn) outlineBtn.classList.remove('toggled');
-            thumbnailBtn.classList.add('toggled');
-            if (attachmentsBtn) attachmentsBtn.classList.remove('toggled');
-
-            // Render thumbnails directly from the PDF document on first open.
-            // The iframe's #viewsManager is display:none so pdf.js's lazy scroll-based
-            // renderer never fires — copying innerHTML from it only gives blank images.
-            if (!self._thumbnailsRendered) {
+        var tablist = toolbarSidebar.querySelector('.splitToolbarButton');
+        if (tablist && !tablist.classList.contains('hidden')) {
+          this._setupAccessibleTabs(tablist, [
+            { button: outlineBtn, panel: outlineView },
+            { button: thumbnailBtn, panel: thumbnailView },
+            { button: attachmentsBtn, panel: attachmentsView }
+          ], 'Contents views', function(tab) {
+            if (tab.button === thumbnailBtn && !self._thumbnailsRendered) {
               self._thumbnailsRendered = true;
               self._renderThumbnailsDirect(thumbnailView);
             }
-          });
-        }
-
-        if (attachmentsBtn) {
-          attachmentsBtn.addEventListener('click', function(e) {
-            e.preventDefault();
-            if (outlineView) outlineView.classList.add('hidden');
-            if (thumbnailView) thumbnailView.classList.add('hidden');
-            if (attachmentsView) attachmentsView.classList.remove('hidden');
-            if (outlineBtn) outlineBtn.classList.remove('toggled');
-            if (thumbnailBtn) thumbnailBtn.classList.remove('toggled');
-            attachmentsBtn.classList.add('toggled');
           });
         }
       }

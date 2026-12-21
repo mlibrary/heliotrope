@@ -463,6 +463,58 @@ RSpec.describe "Cozy Sun Bear", type: :system, browser: true do
     expect(toolbar_layout[2]).to be(true)
   end
 
+  it 'exposes EPUB contents navigation as accessible tabs' do
+    allow(Flipflop).to receive(:use_new_reader_style_wherever_possible?).and_return(true)
+
+    visit epub_path(id: file_set.id)
+    click_button 'Accept Cookies' if page.has_button?('Accept Cookies')
+    find('[data-toolbar-pinned="contents"]').click
+
+    expect(page).to have_css(
+      '.cozy-contents-toolbar[role="tablist"][aria-label="Contents and page navigation"]',
+      visible: :all
+    )
+    expect(page).to have_css('#cozy-contents-contentlist-tab[role="tab"][aria-selected="true"][tabindex="0"][aria-controls="cozy-contents-contentlist-panel"]', visible: :all)
+    expect(page).to have_css('#cozy-contents-pagelist-tab[role="tab"][aria-selected="false"][tabindex="-1"][aria-controls="cozy-contents-pagelist-panel"]', visible: :all)
+    expect(page).to have_css('#cozy-contents-contentlist-panel[role="tabpanel"][aria-labelledby="cozy-contents-contentlist-tab"]', visible: :all)
+    expect(page).to have_css('#cozy-contents-pagelist-panel[role="tabpanel"][aria-labelledby="cozy-contents-pagelist-tab"][hidden]', visible: :all)
+
+    page.execute_script(<<~JS)
+      var tablist = document.querySelector('.cozy-contents-toolbar');
+      tablist.setAttribute('inert', '');
+      tablist.setAttribute('aria-hidden', 'true');
+      document.querySelector('#cozy-contents-contentlist-tab').focus();
+    JS
+    expect(page.evaluate_script('document.activeElement.id')).not_to eq('cozy-contents-contentlist-tab')
+
+    page.execute_script(<<~JS)
+      var tablist = document.querySelector('.cozy-contents-toolbar');
+      tablist.removeAttribute('inert');
+      tablist.setAttribute('aria-hidden', 'false');
+      document.querySelector('#cozy-contents-contentlist-tab').focus();
+      window.readerArrowReachedDocument = false;
+      document.addEventListener('keydown', function(event) {
+        if (event.key === 'ArrowRight') {
+          window.readerArrowReachedDocument = true;
+        }
+      }, { once: true });
+      document.querySelector('#cozy-contents-contentlist-tab').dispatchEvent(
+        new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true })
+      );
+    JS
+
+    expect(page.evaluate_script('document.activeElement.id')).to eq('cozy-contents-pagelist-tab')
+    expect(page.evaluate_script('window.readerArrowReachedDocument')).to be(false)
+    expect(page).to have_css('#cozy-contents-contentlist-tab[aria-selected="true"]', visible: :all)
+    expect(page).to have_css('#cozy-contents-pagelist-tab[aria-selected="false"][tabindex="0"]', visible: :all)
+
+    find('#cozy-contents-pagelist-tab').send_keys(:space)
+    expect(page).to have_css('#cozy-contents-pagelist-tab[aria-selected="true"][tabindex="0"]', visible: :all)
+    expect(page).to have_css('#cozy-contents-pagelist-panel[role="tabpanel"][aria-labelledby="cozy-contents-pagelist-tab"]', visible: :all)
+    expect(page).not_to have_css('#cozy-contents-pagelist-panel[hidden]', visible: :all)
+    expect(page).to have_css('#cozy-contents-contentlist-panel[hidden]', visible: :all)
+  end
+
   it 'stacks the EPUB bottom toolbar and shortens its page placeholder at 760px' do
     allow(Flipflop).to receive(:use_new_reader_style_wherever_possible?).and_return(true)
 
@@ -546,7 +598,8 @@ RSpec.describe "Cozy Sun Bear", type: :system, browser: true do
           control.setAttribute('aria-hidden', 'false');
           var expanded = [
             control.getBoundingClientRect().width,
-            navigator.getBoundingClientRect().width
+            navigator.getBoundingClientRect().width,
+            parseFloat(getComputedStyle(control.parentElement).columnGap)
           ];
 
           control.classList.toggle('cozy-page-list-unavailable', originalPageListUnavailable);
@@ -568,7 +621,7 @@ RSpec.describe "Cozy Sun Bear", type: :system, browser: true do
       expect(collapsed[0]).to be(true)
       expect(collapsed[1..2]).to eq(['none', 'hidden'])
       expect(collapsed[3]).to eq(0)
-      expect(collapsed[4] - expanded[1]).to eq(expanded[0])
+      expect(collapsed[4] - expanded[1]).to eq(expanded[0] + expanded[2])
     end
   end
 
@@ -962,6 +1015,10 @@ RSpec.describe "Cozy Sun Bear", type: :system, browser: true do
 
     find('[data-toolbar-pinned="search"]').click
     expect(page).to have_css('.cozy-modal-search', visible: true)
+    find('.cozy-modal-search .modal__close').native.send_keys(:shift, :tab)
+    expect(page).to have_css('.cozy-modal-search a.search-result:focus')
+    all('.cozy-modal-search a.search-result').last.native.send_keys(:tab)
+    expect(page).to have_css('.cozy-modal-search .modal__close:focus')
     find('.cozy-modal-search a[aria-current="true"]').click
     expect(page).to have_css('.search-results-navigator:not([hidden])')
 

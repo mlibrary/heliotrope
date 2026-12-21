@@ -81,6 +81,15 @@
         return searchControl._modal && searchControl._modal.modal;
       }
 
+      function searchPanelFocusableNodes(modal) {
+        var selector = 'a[href], area[href], input:not([disabled]):not([type="hidden"]), select:not([disabled]), ' +
+          'textarea:not([disabled]), button:not([disabled]), iframe, object, embed, [contenteditable], ' +
+          '[tabindex]:not([tabindex^="-"])';
+        return Array.prototype.filter.call(modal.querySelectorAll(selector), function(node) {
+          return node.getClientRects().length > 0 && window.getComputedStyle(node).visibility !== 'hidden';
+        });
+      }
+
       function hasOtherOverlayOpen() {
         var currentSearchModal = searchModal();
         var openModal = Array.prototype.some.call(
@@ -290,6 +299,11 @@
             return;
           }
           modal.dataset.readerPanelBound = 'true';
+          modal.addEventListener('keydown', function(event) {
+            if (event.key === 'ArrowLeft' || event.key === 'ArrowRight') {
+              event.stopPropagation();
+            }
+          });
           modal.addEventListener('click', function(event) {
             if (!mobile.matches) {
               return;
@@ -391,7 +405,32 @@
       updatePanelSemantics();
 
       document.addEventListener('keydown', function(event) {
-        if (mobile.matches || event.key !== 'Tab') {
+        if (event.key !== 'Tab') {
+          return;
+        }
+
+        var modal = searchModal();
+        if (modal && modal.getAttribute('aria-hidden') === 'false') {
+          var focusableNodes = searchPanelFocusableNodes(modal);
+          var focusedIndex = focusableNodes.indexOf(document.activeElement);
+          if (!focusableNodes.length) {
+            event.preventDefault();
+            var fallback = modal.querySelector('.modal__container');
+            if (fallback) {
+              fallback.focus();
+            }
+          } else if (focusedIndex < 0 ||
+              (event.shiftKey && focusedIndex === 0) ||
+              (!event.shiftKey && focusedIndex === focusableNodes.length - 1)) {
+            event.preventDefault();
+            var nextIndex = event.shiftKey ? focusableNodes.length - 1 : 0;
+            focusableNodes[nextIndex].focus();
+          }
+          event.stopImmediatePropagation();
+          return;
+        }
+
+        if (mobile.matches) {
           return;
         }
         var target = event.target.nodeType === 1 ? event.target : event.target.parentElement;
