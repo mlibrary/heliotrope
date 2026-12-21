@@ -50,7 +50,9 @@
 
   <%= render partial: "e_pubs/survey_oa" %>
 
-  <div class="skip"></div>
+  <div class="skip">
+    <a class="sr-only sr-only-focusable" href="#mainContainer" onclick="document.getElementById('mainContainer').focus(); return false;">Skip to book content</a>
+  </div>
 
   <% if @parent_presenter.use_hypothesis? %>
     <%#
@@ -80,7 +82,8 @@
   <% end %>
 
   <div class="too" id="epub">
-    <div class="nm--toolbar">
+    <h1 class="sr-only"><%= @title %></h1>
+    <div class="nm--toolbar" role="region">
       <div id="action-close" class="cozy-control"><a class="cozy-close cozy-control" href="<%= @parent_presenter.catalog_url %>" title="Close reader and return to previous page" aria-label="Close reader"><i class="icon-x oi" data-glyph="x" aria-hidden="true"></i></a></div>
       <button id="action-contents" data-toolbar-pinned="contents" data-toggle="open" class="button--sm" aria-label="Contents"><i class="icon-align-left oi" data-glyph="align-left" title="Table of Contents" aria-hidden="true"></i></button>
       <button id="action-search" data-toolbar-pinned="search" class="button--sm" data-toggle="open" aria-label="Search"><i class="icon-magnifying-glass oi" data-glyph="magnifying-glass" title="Search" aria-hidden="true"></i></button>
@@ -109,7 +112,7 @@
     </div>
     <div class="nm--reader" id="reader" role="region" aria-label="PDF reader">
       <div id="pdfLoadingProgressBar" role="status" aria-live="polite" aria-atomic="true" class="sr-only"></div>
-      <div id="mainContainer"></div>
+      <div id="mainContainer" tabindex="-1"></div>
     </div>
   </div>
 
@@ -272,7 +275,7 @@
           this.hypothesisBootstrapped = true;
           if (!this.layoutState) {
             this.closeOtherModals();
-            this.setPanelState(true, { focus: false });
+            this.setPanelState(true);
           }
         },
 
@@ -315,8 +318,7 @@
           annotationTool.state(this.layoutState ? 'open-annotator' : 'close-annotator');
         },
 
-        setPanelState: function(open, options) {
-          var moveFocus = !(options && options.focus === false);
+        setPanelState: function(open) {
           var hypothesisPanel = document.querySelector('#hypothesis-panel');
           var panels = document.querySelector('.nm--panels');
           var readerContainer = document.querySelector('#epub.too');
@@ -351,11 +353,11 @@
           if (open) {
             // Ignore a queued focus callback from an earlier open/close transition.
             var focusRequest = ++this.focusRequest;
-            var button = this.annotationButton();
-            if (button && moveFocus) {
+            var panelCloseButton = hypothesisPanel.querySelector('.modal__close');
+            if (panelCloseButton) {
               requestAnimationFrame(function() {
-                if (focusRequest === this.focusRequest && this.layoutState && button.isConnected) {
-                  button.focus();
+                if (focusRequest === this.focusRequest && this.layoutState && panelCloseButton.isConnected) {
+                  panelCloseButton.focus();
                 }
               }.bind(this));
             }

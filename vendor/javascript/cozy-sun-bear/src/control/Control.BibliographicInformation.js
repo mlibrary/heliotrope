@@ -60,6 +60,7 @@ export var BibliographicInformation = Control.extend({
       region: 'left',
       fraction: 0.4
     });
+    this._modal._container.querySelector('main').setAttribute('tabindex', '0');
 
     var dl = this._modal._container.querySelector('dl');
 

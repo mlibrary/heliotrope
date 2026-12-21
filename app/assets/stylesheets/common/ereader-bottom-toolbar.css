@@ -11,9 +11,11 @@
   justify-content: center;
 }
 
-.too .nm--toolbar .cozy-citation > svg {
+.too .nm--toolbar .cozy-citation .cozy-citation-icon > svg {
   color: #31343b;
   fill: currentColor;
+  height: 1.25em;
+  width: 1.25em;
 }
 
 .too .nm--reader #pageRotateCw {
@@ -68,10 +70,16 @@
 .too .nm--reader .cozy-panel-navigator > .cozy-panel-right {
   align-items: center;
   display: flex;
-  flex-wrap: nowrap;
+  flex-wrap: wrap;
   gap: 12px;
   justify-content: flex-start;
   min-width: 0;
+}
+
+.too .nm--reader .cozy-panel-right > .cozy-control,
+.too .nm--reader .cozy-panel-right > .cozy-control-page-navigation > .cozy-control-previous,
+.too .nm--reader .cozy-panel-right > .cozy-control-page-navigation > .cozy-control-next {
+  font-size: inherit;
 }
 
 .too .nm--reader .cozy-panel-navigator > .cozy-control-navigator {
@@ -89,18 +97,18 @@
 
 .too .nm--reader .cozy-panel-right > .cozy-control {
   align-items: center;
-  flex: 0 0 48px;
+  flex: 0 0 3.334em;
   justify-content: center;
   margin: 0;
-  min-width: 48px;
+  min-width: 3.334em;
   padding: 0;
-  width: 48px;
+  width: 3.334em;
 }
 
 .too .nm--reader .cozy-panel-right > .cozy-control:has(form.cozy-page-list-form) {
-  flex-basis: 144px;
-  min-width: 144px;
-  width: 144px;
+  flex-basis: 10.003em;
+  min-width: 10.003em;
+  width: 10.003em;
 }
 
 .too .nm--reader .cozy-panel-right > .cozy-control:has(form.cozy-page-list-form)[aria-hidden='true'] {
@@ -114,17 +122,17 @@
 
 .too .nm--reader .cozy-panel-right > .cozy-control-page-navigation {
   flex: 0 0 auto;
-  gap: 8px;
+  gap: .556em;
   width: auto;
 }
 
 .too .nm--reader .cozy-panel-right > .cozy-control-page-navigation > .cozy-control-previous,
 .too .nm--reader .cozy-panel-right > .cozy-control-page-navigation > .cozy-control-next {
-  flex: 0 0 48px;
+  flex: 0 0 3.334em;
   margin: 0;
-  min-width: 48px;
+  min-width: 3.334em;
   padding: 0;
-  width: 48px;
+  width: 3.334em;
 }
 
 .too .nm--reader .cozy-panel-right > .cozy-control > button,
@@ -134,13 +142,27 @@
   align-items: center;
   box-sizing: border-box;
   display: flex;
-  flex: 0 0 48px;
-  height: 48px;
+  flex: 0 0 3.334em;
+  font-size: inherit;
+  height: 3.334em;
   justify-content: center;
-  min-height: 48px;
-  min-width: 48px;
+  min-height: 3.334em;
+  min-width: 3.334em;
   padding: 0;
-  width: 48px;
+  width: 3.334em;
+}
+
+.too .nm--reader .cozy-panel-right > .cozy-control > button {
+  font-size: inherit;
+}
+
+.too .nm--reader .cozy-panel-navigator .cozy-control form.cozy-page-list-form {
+  font-size: inherit;
+}
+
+.too .nm--reader .cozy-panel-navigator .cozy-control form.cozy-page-list-form input[type='text'],
+.too .nm--reader .cozy-panel-navigator .cozy-control form.cozy-page-list-form button {
+  font-size: inherit;
 }
 
 .too .nm--reader #pageRotateCw {
@@ -151,13 +173,19 @@
   .too .nm--reader .cozy-panel-navigator {
     align-items: center;
     display: flex;
+    flex-wrap: wrap;
     gap: 12px;
   }
 
   .too .nm--reader .cozy-panel-navigator > .cozy-control-navigator {
-    flex: 1 1 0;
+    flex: 1 1 18em;
     min-width: 0;
     width: auto;
+  }
+
+  .too .nm--reader .cozy-panel-navigator > .cozy-panel-right {
+    flex: 0 1 auto;
+    max-width: 100%;
   }
 
   .too .nm--reader .cozy-panel-navigator .cozy-navigator-range {
@@ -199,7 +227,7 @@
     box-sizing: border-box;
     display: flex;
     flex: 0 0 auto;
-    flex-wrap: nowrap;
+    flex-wrap: wrap;
     gap: 4px;
     justify-content: center;
     min-width: 0;
@@ -209,39 +237,39 @@
 
   .too .nm--reader .cozy-panel-right > .cozy-control {
     align-items: center;
-    flex: 0 0 40px;
+    flex: 0 0 2.779em;
     justify-content: center;
     margin: 0;
-    min-width: 40px;
+    min-width: 2.779em;
     padding: 0;
-    width: 40px;
+    width: 2.779em;
   }
 
   .too .nm--reader .cozy-panel-right > .cozy-control:has(form.cozy-page-list-form) {
-    flex: 0 0 80px;
-    min-width: 80px;
-    width: 80px;
+    flex: 0 0 5.558em;
+    min-width: 5.558em;
+    width: 5.558em;
   }
 
   .too .nm--reader .cozy-panel-right > .cozy-control-page-navigation {
-    flex: 0 0 84px;
-    gap: 4px;
-    min-width: 84px;
-    width: 84px;
+    flex: 0 0 auto;
+    gap: .278em;
+    min-width: 0;
+    width: auto;
   }
 
   .too .nm--reader .cozy-panel-right > .cozy-control-page-navigation > .cozy-control-previous,
   .too .nm--reader .cozy-panel-right > .cozy-control-page-navigation > .cozy-control-next {
-    flex: 0 0 40px;
-    min-width: 40px;
-    width: 40px;
+    flex: 0 0 2.779em;
+    min-width: 2.779em;
+    width: 2.779em;
   }
 
   .too .nm--reader .cozy-panel-right > .cozy-control-page-navigation > .cozy-control-previous > a,
   .too .nm--reader .cozy-panel-right > .cozy-control-page-navigation > .cozy-control-next > a {
-    flex: 0 0 40px;
-    min-width: 40px;
-    width: 40px;
+    flex: 0 0 2.779em;
+    min-width: 2.779em;
+    width: 2.779em;
   }
 
   .too .nm--reader .cozy-panel-right > .cozy-control > button,
@@ -249,9 +277,9 @@
     align-items: center;
     box-sizing: border-box;
     justify-content: center;
-    flex: 0 0 40px;
-    height: 48px;
-    min-height: 48px;
+    flex: 0 0 2.779em;
+    height: 3.334em;
+    min-height: 3.334em;
     min-width: 0;
     width: 100%;
   }
@@ -267,15 +295,15 @@
   .too .nm--reader .cozy-panel-navigator .cozy-control form.cozy-page-list-form input[type='text'] {
     box-sizing: border-box;
     flex: 1 1 0;
-    min-height: 44px;
+    min-height: 3.056em;
     min-width: 0;
     width: auto;
   }
 
   .too .nm--reader .cozy-panel-navigator .cozy-control form.cozy-page-list-form button {
     flex: 0 0 auto;
-    min-height: 44px;
-    min-width: 3rem;
+    min-height: 3.056em;
+    min-width: 3.334em;
     padding-left: .35em;
     padding-right: .35em;
   }

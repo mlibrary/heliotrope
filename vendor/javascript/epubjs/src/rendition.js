@@ -141,6 +141,9 @@ class Rendition {
 		 * @memberof Rendition
 		 */
 		this.location = undefined;
+		this._lastDisplayTarget = undefined;
+		this._resizeDisplayTarget = undefined;
+		this._resizeDisplayTimeout = undefined;
 
 		// Hold queue until book is opened
 		this.q.enqueue(this.book.opened);
@@ -302,6 +305,14 @@ class Rendition {
 	 * @return {Promise}
 	 */
 	display(target){
+		if (this._resizeDisplayTimeout) {
+			clearTimeout(this._resizeDisplayTimeout);
+			this._resizeDisplayTimeout = undefined;
+			this._resizeDisplayTarget = undefined;
+		}
+		if (target !== undefined && target !== null) {
+			this._lastDisplayTarget = target;
+		}
 		if (this.displaying) {
 			this.displaying.resolve();
 		}
@@ -461,7 +472,6 @@ class Rendition {
 	 * @private
 	 */
 	onResized(size, epubcfi){
-
 		/**
 		 * Emit that the rendition has been resized
 		 * @event resized
@@ -475,8 +485,20 @@ class Rendition {
 			height: size.height
 		}, epubcfi);
 
-		if (this.location && this.location.start) {
-			this.display(epubcfi || this.location.start.cfi);
+		var resizeTarget = epubcfi ||
+			(this.location && this.location.start && this.location.start.cfi) ||
+			this._lastDisplayTarget;
+		if (resizeTarget !== undefined && resizeTarget !== null) {
+			this._resizeDisplayTarget = resizeTarget;
+			clearTimeout(this._resizeDisplayTimeout);
+			this._resizeDisplayTimeout = setTimeout(function() {
+				var target = this._resizeDisplayTarget;
+				this._resizeDisplayTimeout = undefined;
+				this._resizeDisplayTarget = undefined;
+				if (target !== undefined && target !== null && this.book && this.manager) {
+					this.display(target);
+				}
+			}.bind(this), 100);
 		}
 
 	}
@@ -838,6 +860,10 @@ class Rendition {
 	 * Remove and Clean Up the Rendition
 	 */
 	destroy(){
+		clearTimeout(this._resizeDisplayTimeout);
+		this._resizeDisplayTimeout = undefined;
+		this._resizeDisplayTarget = undefined;
+
 		// Clear the queue
 		// this.q.clear();
 		// this.q = undefined;
